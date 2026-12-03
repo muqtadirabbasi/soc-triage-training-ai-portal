@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SOC Triage Operations - Training Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <div class="wrapper">
+    <header>
+      <div class="badge">Participant Training Environment (P01–P40 &bull; 5 Anonymized Training Profiles)</div>
+      <h1>SOC Triage Operations - Training Portal</h1>
+      <div class="subtitle">Guided Plot Calibration &amp; Sequential Triage Practice Hub</div>
+
+      <div class="export-container">
+        <button type="button" id="btnExportSession" class="btn-export">
+          Download Training Log (CSV) (<span id="loggedCount">0</span>)
+        </button>
+      </div>
+    </header>
+
+    <!-- STEP 1: SINGLE PARTICIPANT ID (1-40) SELECTOR -->
+    <div class="selector-container">
+      <label class="selector-label" for="participantIdSelect">
+        <span class="step-badge">Step 1</span> Select Your Assigned Participant ID (1–40):
+      </label>
+      <div class="selector-row">
+        <select id="participantIdSelect" class="cohort-select">
+          <option value="" disabled selected>-- Select Participant ID (P01 – P40) --</option>
+        </select>
+        <button type="button" id="btnUnlockAssignedCohort" class="unlock-btn" disabled>
+          Unlock Training Cohort
+        </button>
+      </div>
+
+      <div class="assignment-strip">
+        <span id="roleStatusChip" class="role-chip">Role: Waiting for Participant ID (1–40)</span>
+        <span id="cohortStatusChip" class="role-chip">Assigned Cohort: —</span>
+      </div>
+    </div>
+
+    <div class="instructions-box">
+      <div><strong>Training Protocol Notice:</strong> Practice assessments unlock strictly from <strong>left to right</strong> across 5 Anonymized User Profiles (dates hidden, day of week shown). Use the Playbook, Reference Plots, and AI Plot Helper to familiarize yourself with Design A (Z-Score) and Design B (SHAP).</div>
+      <div id="manifestStatus" style="color:#38bdf8;font-weight:600;">Loading training stimulus manifest...</div>
+    </div>
+
+    <!-- DYNAMIC COHORT CONTAINERS -->
+    <div id="cohort-1" class="cohort-group-block"></div>
+    <div id="cohort-2" class="cohort-group-block"></div>
+    <div id="cohort-3" class="cohort-group-block"></div>
+    <div id="cohort-4" class="cohort-group-block"></div>
+
+    <!-- TRAINING PHASE COMPLETION BLOCK -->
+    <div class="survey-section">
+      <h2 style="color: #10b981; font-size: 1.1rem; font-weight: 800; margin-bottom: 4px;">Training Phase Completion</h2>
+      <p style="color: #94a3b8; font-size: 0.85rem; margin-bottom: 4px;">
+        Once all assigned training alerts are completed, you may download your training CSV log or proceed to the main evaluation session:
+      </p>
+
+      <div class="single-survey-card">
+        <div id="surveyRoleTitle" class="survey-role-title">Select Participant ID (P01–P40) Above</div>
+        <button type="button" id="btnTrainingCompleteStatus" class="survey-btn disabled-survey" disabled>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          <span id="surveyBtnLabel">Select Participant ID to Begin Training</span>
+        </button>
+        <div id="surveyParamPreview" class="survey-param-preview">
+          Session Metadata: <code>ParticipantID=UNSPECIFIED</code> &bull; <code>Cohort=NONE</code> &bull; <code>Role=UNASSIGNED</code>
+        </div>
+      </div>
+    </div>
+
+    <!-- SYSTEM FOOTER -->
+    <div class="footer-section">
+      <h2 style="font-size: 0.8rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px;">
+        Research Investigation &amp; Contact Desk
+      </h2>
+      <div class="team-grid">
+        <div>
+          <p style="color: #ffffff; font-weight: 700; margin-bottom: 2px;">Abdul Muqtadir Abbasi</p>
+          <p style="color: #a78bfa; font-weight: 500; margin-bottom: 2px;">Principal Investigator &bull; PhD Candidate</p>
+          <p style="color: #64748b; margin-bottom: 2px;">Systems Design Engineering, University of Waterloo</p>
+          <a href="mailto:amabbasi@uwaterloo.ca" class="email-link">amabbasi@uwaterloo.ca</a>
+        </div>
+        <div>
+          <p style="color: #ffffff; font-weight: 700; margin-bottom: 2px;">Fariha Muqtadir</p>
+          <p style="color: #38bdf8; font-weight: 500; margin-bottom: 2px;">Co-Investigator &bull; PhD Candidate</p>
+          <p style="color: #64748b; margin-bottom: 2px;">Systems Design Engineering, University of Waterloo</p>
+          <a href="mailto:fmuqtadi@uwaterloo.ca" class="email-link">fmuqtadi@uwaterloo.ca</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODEL MATRIX / FULL-SCREEN LIGHTBOX MODAL -->
+  <div id="matrixModal" class="image-modal">
+    <div class="modal-content-wrapper">
+      <div class="modal-header-bar">
+        <span id="lightboxTitle" style="color:#f8fafc;font-weight:700;font-size:0.88rem;">Plot View</span>
+        <span class="modal-close" id="modalClose">&times;</span>
+      </div>
+      <img class="modal-img" id="modalTargetImg" src="" alt="Explanation Plot View">
+    </div>
+  </div>
+
+  <!-- ALERT TRIAGE EVALUATION MODAL -->
+  <div id="triageModal" class="image-modal">
+    <div class="triage-modal-box">
+      <!-- Left Pane: Full-Width Scrollable Explanation Image (68vh) + Zoom + In-Modal Model Context & Playbook -->
+      <div class="triage-img-pane">
+        <div class="zoom-toolbar">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span id="triageModalTitle" style="color:#ffffff;font-weight:700;font-size:0.88rem;">Alert Review</span>
+            <span id="triageDesignBadge" class="badge" style="margin:0;">Design A</span>
+          </div>
+          <div class="zoom-btn-group">
+            <button type="button" class="zoom-btn" id="btnZoomOut" title="Zoom Out">&minus;</button>
+            <button type="button" class="zoom-btn" id="btnZoomReset" title="Reset Width"><span id="zoomLevelLabel">100%</span></button>
+            <button type="button" class="zoom-btn" id="btnZoomIn" title="Zoom In">+</button>
+            <button type="button" class="zoom-btn" id="btnFullLightbox" style="border-color:#38bdf8;color:#38bdf8;">Full-Screen</button>
+          </div>
+        </div>
+
+        <div id="designGuideBar" class="design-guide-bar"></div>
+
+        <div class="triage-img-viewport" id="triageImgViewport">
+          <img id="triageTargetImg" src="" alt="Behavioral Explanation Plot" title="Scroll down to inspect all 33 features; click to toggle 100% / 145% zoom">
+        </div>
+
+        <!-- Reference & Model Context Drawer Inside Modal -->
+        <div class="playbook-mini">
+          <div class="ref-actions-bar">
+            <strong style="color:#f1f5f9;">Reference &amp; Model Context</strong>
+            <div class="ref-btn-group">
+              <button type="button" class="zoom-btn ref-btn-cm" id="btnModalConfusionMatrix">Confusion Matrix</button>
+              <button type="button" class="zoom-btn ref-btn-bs" id="btnModalBeeswarm">Global SHAP Beeswarm</button>
+              <button type="button" class="zoom-btn ref-btn-ai" id="btnToggleAiHelper">AI Plot Helper</button>
+              <button type="button" class="zoom-btn" id="btnToggleRefTable">Show Playbook</button>
+            </div>
+          </div>
+
+          <!-- Gemini AI Plot Reading Helper Drawer -->
+          <div id="aiHelperContainer" class="ai-helper-box" style="display:none;">
+            <div class="ai-quick-prompts">
+              <button type="button" class="zoom-btn ai-chip" data-q="How do I read the colors and axis on this chart?">Read Axes &amp; Colors</button>
+              <button type="button" class="zoom-btn ai-chip" data-q="What do the numbers and cutoff values at the top mean?">Explain Score &amp; Cutoff</button>
+              <button type="button" class="zoom-btn ai-chip" data-q="How do I identify the strongest behavioral drivers shown here?">Find Top Drivers</button>
+            </div>
+            <div class="ai-input-row">
+              <input type="text" id="aiQuestionInput" class="ai-input" placeholder="Ask how to read this Z-score or SHAP plot...">
+              <button type="button" id="btnAskAiHelper" class="zoom-btn ref-btn-ai">Ask AI</button>
+            </div>
+            <div id="aiHelperResponse" class="ai-response-area">
+              Click a quick question above or ask how to interpret the visual encoding of this chart.
+            </div>
+          </div>
+
+          <div id="refTableContainer" style="display:none;overflow-x:auto;max-height:230px;overflow-y:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th style="min-width:140px;">Category / Scenario</th>
+                  <th style="min-width:260px;">Full Behavioral Description</th>
+                  <th style="min-width:170px;">Primary Indicators (Strongest Drivers)</th>
+                  <th style="min-width:170px;">Secondary / Co-Occurring Indicators</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Scenario 1</strong><br><span class="pb-tag threat">WikiLeaks Exfiltration</span></td>
+                  <td>A user who did not previously use removable drives or work after hours suddenly begins logging in after hours, using a removable thumb drive, and uploading sensitive data to <code>wikileaks.org</code>, leaving the organization shortly thereafter.</td>
+                  <td>&bull; <strong>WikiLeaks Access Count</strong><br>&bull; <strong>Thumb Drive / Removable Media Usage</strong></td>
+                  <td>&bull; After-hours activity (Evening/Night/Weekend)<br>&bull; <strong>Sudden Departure Flag</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>Scenario 2</strong><br><span class="pb-tag threat">Pre-Departure IP Theft</span></td>
+                  <td>A user begins surfing external job websites and soliciting employment from a competitor. Before leaving the company, they use a thumb drive at markedly higher rates than their baseline to steal proprietary data.</td>
+                  <td>&bull; <strong>Thumb Drive Usage Count</strong> (sharp spike above baseline)<br>&bull; <strong>Job Site Access / Competitor Email Count</strong></td>
+                  <td>&bull; <strong>Sudden Departure Flag</strong><br>&bull; Elevated <code>File</code> / <code>Http</code> activity transitions</td>
+                </tr>
+                <tr>
+                  <td><strong>Scenario 3</strong><br><span class="pb-tag threat">Keylogger &amp; Sabotage</span></td>
+                  <td>A disgruntled system administrator downloads a keylogger and uses a thumb drive to transfer it to their supervisor's machine. The next day, they use the collected credentials to log in as the supervisor and send out an alarming mass email causing organization-wide panic before leaving immediately.</td>
+                  <td>&bull; <strong>Keylogger Download Count</strong><br>&bull; <strong>Mass Email Count</strong> (5 or more recipients)</td>
+                  <td>&bull; <strong>Thumb Drive Usage Count</strong> (transferring keylogger)<br>&bull; <strong>Unauthorized / Suspicious PC Login</strong><br>&bull; <strong>Sudden Departure Flag</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>Scenario 4</strong><br><span class="pb-tag threat">Lateral Snooping &amp; Home Email</span></td>
+                  <td>A user repeatedly logs into another user's workstation, searches for interesting or confidential files, and emails them to their personal home email address (e.g., Gmail, Yahoo, Hotmail), with frequency escalating over time.</td>
+                  <td>&bull; <strong>Unauthorized / Non-Primary PC Login</strong><br>&bull; <strong>Home Email Count</strong></td>
+                  <td>&bull; <strong>File Search / Decoy File Access Count</strong><br>&bull; <code>Http &rarr; File</code> or <code>File &rarr; Http</code> transitions</td>
+                </tr>
+                <tr>
+                  <td><strong>Mixed Mode</strong><br><span class="pb-tag mixed">Multi-Vector Attack</span></td>
+                  <td>A compound threat profile in which a user exhibits behavioral indicators spanning <strong>two or more</strong> distinct insider scenarios within the same observation window (e.g., unauthorized PC snooping + home email exfiltration combined with WikiLeaks uploads or job-search USB theft).</td>
+                  <td>&bull; Two or more primary threat indicators active simultaneously (e.g., <strong>WikiLeaks + Home Email</strong> or <strong>Unauthorized Login + Thumb Drive</strong>)</td>
+                  <td>&bull; Multi-channel spikes across <code>email</code>, <code>http</code>, <code>file</code>, and after-hours timing</td>
+                </tr>
+                <tr>
+                  <td><strong>Benign Anomaly</strong><br><span class="pb-tag benign">Non-Malicious Outlier</span></td>
+                  <td>A legitimate employee whose daily reconstruction score crosses the MAD threshold due to an unusual but benign workload surge (e.g., deadline crunch, heavy email volume, atypical meeting gaps, or routine authorized USB use) with <strong>no</strong> malicious exfiltration or unauthorized access.</td>
+                  <td>&bull; <strong>Routine Workload / Timing Spike</strong> (<code>Morning</code>/<code>Afternoon</code> count, inter-activity time, or <code>Logon &rarr; Email</code>)</td>
+                  <td>&bull; Occasional authorized <code>Thumb Drive</code> or <code>Weekend</code> work without WikiLeaks, keyloggers, decoy files, or unauthorized logins</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Pane: Clearly Spaced Q1–Q6 Cognitive Sequence -->
+      <div class="triage-form-pane">
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <strong style="color:#ffffff;font-size:0.95rem;">Analyst Triage Decision &amp; Behavioral Attribution</strong>
+            <span class="modal-close" id="triageClose" style="margin:0;">&times;</span>
+          </div>
+
+          <!-- Condition-specific metrics strip (Z-score vs. SHAP f(x) & E[f(x)]) -->
+          <div class="score-strip" id="scoreStripContainer"></div>
+
+          <!-- Q1: Triage Verdict -->
+          <div class="form-section">
+            <label class="sec-lbl">1. Triage Classification Decision:</label>
+            <div class="choice-btn-group">
+              <label class="choice-opt">
+                <input type="radio" name="decision" value="THREAT">
+                <span>Escalate as Insider Threat / Malicious Anomaly</span>
+              </label>
+              <label class="choice-opt">
+                <input type="radio" name="decision" value="BENIGN">
+                <span>Dismiss as Benign (Normal or Benign Anomaly)</span>
+              </label>
+              <label class="choice-opt muted-opt">
+                <input type="radio" name="decision" value="PREFER_NOT_TO_ANSWER">
+                <span>Prefer not to answer</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Q2: Primary Behavioral Indicator -->
+          <div class="form-section">
+            <label class="sec-lbl" for="primaryCue">2. Primary Behavioral Indicator (Strongest Driver):</label>
+            <select id="primaryCue" class="triage-select">
+              <option value="">-- Select primary indicator --</option>
+              <option value="wikileaks_access">WikiLeaks Access</option>
+              <option value="thumb_removable_drive">Thumb Drive / Removable Media Usage</option>
+              <option value="job_site_competitor">Job Site Surfing / Competitor Email</option>
+              <option value="keylogger_download">Keylogger / Spyware Download</option>
+              <option value="mass_email">Mass Email Burst (5 or more Recipients)</option>
+              <option value="unauthorized_pc_login">Unauthorized / Non-Primary PC Logon</option>
+              <option value="file_search_decoy">Decoy / Sensitive File Search &amp; Access</option>
+              <option value="home_email">Personal / Home Email Exfiltration</option>
+              <option value="after_hours_departure">After-Hours (Evening / Night / Weekend) / Sudden Departure</option>
+              <option value="workload_timing_spike">Routine Workload / Inter-Activity Timing Spike</option>
+              <option value="prefer_not_to_answer">Prefer not to answer</option>
+            </select>
+          </div>
+
+          <!-- Q3: Secondary / Co-Occurring Indicators -->
+          <div class="form-section">
+            <label class="sec-lbl">3. Secondary / Co-Occurring Indicators (Check all additional cues):</label>
+            <div class="checkbox-grid" id="secondaryCueGroup">
+              <label><input type="checkbox" name="secondaryCue" value="wikileaks_access"> WikiLeaks Access</label>
+              <label><input type="checkbox" name="secondaryCue" value="thumb_removable_drive"> Thumb / Removable Drive</label>
+              <label><input type="checkbox" name="secondaryCue" value="job_site_competitor"> Job Site / Competitor Email</label>
+              <label><input type="checkbox" name="secondaryCue" value="keylogger_download"> Keylogger Download</label>
+              <label><input type="checkbox" name="secondaryCue" value="mass_email"> Mass Email (5 or more recipients)</label>
+              <label><input type="checkbox" name="secondaryCue" value="unauthorized_pc_login"> Unauthorized PC Login</label>
+              <label><input type="checkbox" name="secondaryCue" value="file_search_decoy"> Decoy / Sensitive File Access</label>
+              <label><input type="checkbox" name="secondaryCue" value="home_email"> Home Email (Gmail/Yahoo/Hotmail)</label>
+              <label><input type="checkbox" name="secondaryCue" value="after_hours_weekend"> After-Hours (Evening / Night) / Weekend</label>
+              <label><input type="checkbox" name="secondaryCue" value="sudden_departure"> Sudden Departure Flag</label>
+              <label><input type="checkbox" name="secondaryCue" value="workload_timing_spike"> Workload / Timing Variance</label>
+              <label><input type="checkbox" name="secondaryCue" value="prefer_not_to_answer"> Prefer not to answer</label>
+            </div>
+          </div>
+
+          <!-- Q4: Suspected Scenario / Pattern Type -->
+          <div class="form-section">
+            <label class="sec-lbl" for="scenarioHypothesis">4. Suspected Scenario / Pattern Type:</label>
+            <select id="scenarioHypothesis" class="triage-select">
+              <option value="">-- Select scenario / pattern type --</option>
+              <option value="S1_wikileaks">Scenario 1: WikiLeaks Exfiltration (USB + WikiLeaks + After-Hours)</option>
+              <option value="S2_ip_theft">Scenario 2: Pre-Departure IP Theft (Job Sites / Competitor + USB)</option>
+              <option value="S3_keylogger_sabotage">Scenario 3: Keylogger / Mass Email Sabotage</option>
+              <option value="S4_lateral_home_email">Scenario 4: Unauthorized PC Login + File Search + Home Email</option>
+              <option value="MIXED_MODE">Mixed Mode: Multiple Co-Occurring Attack Scenarios</option>
+              <option value="BENIGN_ANOMALY">Benign Anomaly: High Workload / Timing Shift (Non-Malicious)</option>
+              <option value="NORMAL_BASELINE">Normal Baseline Activity</option>
+              <option value="prefer_not_to_answer">Prefer not to answer</option>
+            </select>
+          </div>
+
+          <!-- Q5: Overall Decision Confidence (0% - 100%) -->
+          <div class="form-section">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+              <label class="sec-lbl" for="confidenceRange" style="margin:0;">
+                5. Overall Decision Confidence: <strong id="confidenceVal" style="color:#a78bfa;">50%</strong>
+              </label>
+              <label style="font-size:0.73rem;color:#94a3b8;cursor:pointer;display:flex;align-items:center;gap:4px;">
+                <input type="checkbox" id="confPreferNot" style="accent-color:#7c3aed;"> Prefer not to answer
+              </label>
+            </div>
+            <div class="slider-row">
+              <input type="range" id="confidenceRange" min="0" max="100" step="5" value="50">
+            </div>
+            <div class="range-hints">
+              <span>0% (Guess)</span>
+              <span>50%</span>
+              <span>100% (Certain)</span>
+            </div>
+          </div>
+
+          <!-- Q6: Explanation Helpfulness (1-5 Likert per case) -->
+          <div class="form-section">
+            <label class="sec-lbl">6. Explanation Helpfulness (1 = Not Helpful, 5 = Extremely Helpful):</label>
+            <div class="likert-bar" id="helpfulnessLikert">
+              <label><input type="radio" name="helpfulness" value="1">1</label>
+              <label><input type="radio" name="helpfulness" value="2">2</label>
+              <label><input type="radio" name="helpfulness" value="3">3</label>
+              <label><input type="radio" name="helpfulness" value="4">4</label>
+              <label><input type="radio" name="helpfulness" value="5">5</label>
+              <label><input type="radio" name="helpfulness" value="prefer_not_to_answer">Prefer not to answer</label>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div id="triageValidationMsg" style="color:#f87171;font-size:0.77rem;margin-bottom:8px;display:none;">
+            Please complete Questions 1, 2, 4, and 6 (or select "Prefer not to answer") before saving.
+          </div>
+          <button type="button" id="btnSaveTriage" class="passkey-btn passkey-submit" style="width:100%;">
+            Save &amp; Lock Training Decision
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECURE PASSKEY MODAL COMPONENT -->
+  <div id="passkeyModal" class="image-modal">
+    <div class="passkey-modal-content">
+      <div class="passkey-header">Training Verification Required</div>
+      <div class="passkey-desc" id="passkeyModalDesc">Please enter the 5-digit security token key assigned to this training cohort.</div>
+      <input type="password" id="passkeyField" class="passkey-input" maxlength="5" placeholder="•••••">
+      <div class="passkey-btn-stack">
+        <button type="button" id="passkeyCancelBtn" class="passkey-btn passkey-cancel">Cancel</button>
+        <button type="button" id="passkeySubmitBtn" class="passkey-btn passkey-submit">Unlock Cohort</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
