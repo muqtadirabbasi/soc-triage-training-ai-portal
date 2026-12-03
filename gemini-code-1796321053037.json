@@ -1,0 +1,12 @@
+{
+  "name": "soc-triage-training-portal",
+  "version": "1.0.0",
+  "description": "SOC Triage Training Portal with live Gemini plot-reading helper",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.0"
+  }
+}
