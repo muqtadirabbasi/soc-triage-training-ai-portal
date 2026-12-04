@@ -5,6 +5,9 @@ const passkeyRegistry = {
   'cohort-4': '43021'
 };
 
+// Published Qualtrics training survey URL
+const TRAINING_SURVEY_URL = 'https://uwaterloo.ca1.qualtrics.com/jfe/form/SV_0ARIpIiKkoRo4FE';
+
 // Training Cert_ID -> Anonymized User Mapping
 const ANONYMIZED_USER_MAP = {
   'FZG0389': '611',
@@ -313,7 +316,7 @@ function syncAssignmentAndSurvey() {
   const cohortChip = document.getElementById('cohortStatusChip');
   const unlockBtn = document.getElementById('btnUnlockAssignedCohort');
   const titleEl = document.getElementById('surveyRoleTitle');
-  const btnEl = document.getElementById('btnTrainingCompleteStatus');
+  const btnEl = document.getElementById('btnDynamicSurvey');
   const labelEl = document.getElementById('surveyBtnLabel');
   const previewEl = document.getElementById('surveyParamPreview');
 
@@ -327,11 +330,13 @@ function syncAssignmentAndSurvey() {
 
     titleEl.className = 'survey-role-title';
     titleEl.textContent = 'Select Participant ID (P01–P40) Above';
-    btnEl.className = 'survey-btn disabled-survey';
-    btnEl.disabled = true;
-    labelEl.textContent = 'Select Participant ID to Begin Training';
+    if (btnEl) {
+      btnEl.className = 'survey-btn disabled-survey';
+      btnEl.href = '#';
+    }
+    labelEl.textContent = 'Select Participant ID to Activate Training Survey';
     previewEl.innerHTML =
-      'Session Metadata: <code>ParticipantID=UNSPECIFIED</code> &bull; <code>Cohort=NONE</code> &bull; <code>Role=UNASSIGNED</code>';
+      'Embedded Qualtrics Metadata: <code>ParticipantID=UNSPECIFIED</code> &bull; <code>Cohort=NONE</code> &bull; <code>Role=UNASSIGNED</code>';
     return;
   }
 
@@ -355,26 +360,54 @@ function syncAssignmentAndSurvey() {
   const allCompletedRows = cohortSeq.filter(x => x.isDone).map(x => triageResponses[x.key]);
   const primaryRows = allCompletedRows.filter(r => r.is_primary_scenario_trial === 1);
 
+  const escalatedCount = allCompletedRows.filter(r => r.triage_verdict === 'THREAT').length;
+  const dismissedCount = allCompletedRows.filter(r => r.triage_verdict === 'BENIGN').length;
+  const preferNotCount = allCompletedRows.filter(r => r.triage_verdict === 'PREFER_NOT_TO_ANSWER').length;
+  const totalAiQueries = allCompletedRows.reduce((sum, r) => sum + Number(r.ai_queries_count || 0), 0);
+
+  const meanPrimaryTriageSec = primaryRows.length > 0
+    ? (primaryRows.reduce((sum, r) => sum + Number(r.total_triage_time_sec || 0), 0) / primaryRows.length).toFixed(2)
+    : '0.00';
+
+  const urlObj = new URL(TRAINING_SURVEY_URL);
+  urlObj.searchParams.set('Phase', 'TRAINING');
+  urlObj.searchParams.set('ParticipantID', info.compositeId);
+  urlObj.searchParams.set('GlobalParticipantNumber', String(info.globalId));
+  urlObj.searchParams.set('WithinCohortSlot', String(info.withinCohortSlot));
+  urlObj.searchParams.set('Cohort', info.cohortId);
+  urlObj.searchParams.set('Role', info.roleCode);
+  urlObj.searchParams.set('BlockOrder', info.blockOrder);
+  urlObj.searchParams.set('ConditionOrder', info.orderCode);
+  urlObj.searchParams.set('TrialsCompleted', String(completedInCohort));
+  urlObj.searchParams.set('TotalTrialsRequired', String(totalRequired));
+  urlObj.searchParams.set('EscalatedCount', String(escalatedCount));
+  urlObj.searchParams.set('DismissedCount', String(dismissedCount));
+  urlObj.searchParams.set('PreferNotCount', String(preferNotCount));
+  urlObj.searchParams.set('TotalAiQueries', String(totalAiQueries));
+  urlObj.searchParams.set('MeanTriageTimeSec', String(meanPrimaryTriageSec));
+
   titleEl.className = `survey-role-title ${info.isStudent ? 'student-theme' : 'analyst-theme'}`;
   titleEl.textContent = info.isStudent
-    ? `University Student / Staff Training Session (${info.paddedId})`
-    : `Professional SOC Analyst Training Session (${info.paddedId})`;
+    ? `University Student / Staff Training Survey (${info.paddedId})`
+    : `Professional SOC Analyst Training Survey (${info.paddedId})`;
 
-  if (allAssessmentsDone) {
-    btnEl.className = 'survey-btn';
-    btnEl.disabled = false;
-    labelEl.textContent = `All ${totalRequired} Training Alerts Complete — Download Training CSV`;
-  } else {
-    btnEl.className = 'survey-btn disabled-survey';
-    btnEl.disabled = true;
-    labelEl.textContent = !isAlreadyUnlocked
-      ? `Unlock ${info.cohortTitle} First (${completedInCohort}/${totalRequired})`
-      : `Training In Progress (${completedInCohort} / ${totalRequired} Alerts Completed)`;
+  if (btnEl) {
+    if (allAssessmentsDone) {
+      btnEl.className = 'survey-btn';
+      btnEl.href = urlObj.toString();
+      labelEl.textContent = `All ${totalRequired} Training Alerts Complete — Open Qualtrics Training Survey`;
+    } else {
+      btnEl.className = 'survey-btn disabled-survey';
+      btnEl.href = '#';
+      labelEl.textContent = !isAlreadyUnlocked
+        ? `Unlock ${info.cohortTitle} First (${completedInCohort}/${totalRequired})`
+        : `Survey Locked (${completedInCohort} / ${totalRequired} Alerts Completed)`;
+    }
   }
 
   previewEl.innerHTML =
-    `Progress: <strong>${completedInCohort} / ${totalRequired}</strong> (Primary S1–S4: <strong>${primaryRows.length}</strong>) &bull; ` +
-    `<code>ParticipantID=${info.compositeId}</code> &bull; <code>Cohort=${info.cohortId}</code> &bull; <code>BlockOrder=${info.blockOrder}</code>`;
+    `Progress: <strong>${completedInCohort} / ${totalRequired}</strong> &bull; ` +
+    `<code>ParticipantID=${info.compositeId}</code> &bull; <code>Cohort=${info.cohortId}</code> &bull; <code>Phase=TRAINING</code>`;
 }
 
 function triggerCohortUnlockFlow(targetCohortId) {
@@ -984,7 +1017,31 @@ function downloadTrainingCsv() {
 }
 
 document.getElementById('btnExportSession').addEventListener('click', downloadTrainingCsv);
-document.getElementById('btnTrainingCompleteStatus').addEventListener('click', downloadTrainingCsv);
+
+const completeStatusBtn = document.getElementById('btnTrainingCompleteStatus');
+if (completeStatusBtn) {
+  completeStatusBtn.addEventListener('click', downloadTrainingCsv);
+}
+
+const dynamicSurveyBtn = document.getElementById('btnDynamicSurvey');
+if (dynamicSurveyBtn) {
+  dynamicSurveyBtn.addEventListener('click', function (e) {
+    syncAssignmentAndSurvey();
+    const info = resolveParticipantAssignment(document.getElementById('participantIdSelect').value);
+    if (!info) {
+      e.preventDefault();
+      alert('Please select your assigned Participant ID (P01–P40) in Step 1 first.');
+      document.getElementById('participantIdSelect').focus();
+      return;
+    }
+    const cohortSeq = getCohortTrialSequence(info.cohortId);
+    const completedInCohort = cohortSeq.filter(x => x.isDone).length;
+    if (unlockedCohortId !== info.cohortId || completedInCohort < cohortSeq.length) {
+      e.preventDefault();
+      alert(`Please complete all ${cohortSeq.length} training alerts from left to right before opening the survey (${completedInCohort}/${cohortSeq.length} completed).`);
+    }
+  });
+}
 
 document.getElementById('participantIdSelect').addEventListener('change', function () {
   const info = resolveParticipantAssignment(this.value);
