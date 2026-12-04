@@ -44,7 +44,7 @@
     </div>
 
     <div class="instructions-box">
-      <div><strong>Training Protocol Notice:</strong> Practice assessments unlock strictly from <strong>left to right</strong> across 5 Anonymized User Profiles (dates hidden, day of week shown). Use the Playbook, Reference Plots, and AI Plot Helper to familiarize yourself with Design A (Z-Score) and Design B (SHAP).</div>
+      <div><strong>Training Protocol Notice:</strong> Practice assessments unlock strictly from <strong>left to right</strong> across 5 Anonymized User Profiles (dates hidden, day of week shown). Use the Playbook, Reference Plots, and AI Plot Helper to familiarize yourself with <strong style="color:#38bdf8;">Design A (Standardized Z-Score Bar Plot)</strong> and <strong style="color:#f43f5e;">Design B (SHAP Feature Attribution Waterfall Plot)</strong>.</div>
       <div id="manifestStatus" style="color:#38bdf8;font-weight:600;">Loading training stimulus manifest...</div>
     </div>
 
@@ -56,19 +56,22 @@
 
     <!-- TRAINING PHASE COMPLETION BLOCK -->
     <div class="survey-section">
-      <h2 style="color: #10b981; font-size: 1.1rem; font-weight: 800; margin-bottom: 4px;">Training Phase Completion</h2>
+      <h2 style="color: #10b981; font-size: 1.1rem; font-weight: 800; margin-bottom: 4px;">Training Phase Completion &amp; Qualtrics Survey</h2>
       <p style="color: #94a3b8; font-size: 0.85rem; margin-bottom: 4px;">
-        Once all assigned training alerts are completed, you may download your training CSV log or proceed to the main evaluation session:
+        Open the Qualtrics training survey anytime below or download your local training CSV log:
       </p>
 
       <div class="single-survey-card">
-        <div id="surveyRoleTitle" class="survey-role-title">Select Participant ID (P01–P40) Above</div>
-        <button type="button" id="btnTrainingCompleteStatus" class="survey-btn disabled-survey" disabled>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-          <span id="surveyBtnLabel">Select Participant ID to Begin Training</span>
+        <div id="surveyRoleTitle" class="survey-role-title">Qualtrics Training Survey (Always Active)</div>
+        <a id="btnDynamicSurvey" class="survey-btn" href="https://uwaterloo.ca1.qualtrics.com/jfe/form/SV_0ARIpIiKkoRo4FE?Phase=TRAINING&ParticipantID=UNSPECIFIED&Cohort=NONE&Role=UNASSIGNED" target="_blank" rel="noopener noreferrer">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          <span id="surveyBtnLabel">Open Qualtrics Training Survey</span>
+        </a>
+        <button type="button" id="btnTrainingCompleteStatus" class="btn-export" style="margin-top:4px;">
+          Download Training Log (CSV)
         </button>
         <div id="surveyParamPreview" class="survey-param-preview">
-          Session Metadata: <code>ParticipantID=UNSPECIFIED</code> &bull; <code>Cohort=NONE</code> &bull; <code>Role=UNASSIGNED</code>
+          Embedded Qualtrics Metadata: <code>ParticipantID=UNSPECIFIED</code> &bull; <code>Cohort=NONE</code> &bull; <code>Role=UNASSIGNED</code> &bull; <code>Phase=TRAINING</code>
         </div>
       </div>
     </div>
