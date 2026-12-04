@@ -329,12 +329,17 @@ function syncAssignmentAndSurvey() {
     unlockBtn.textContent = 'Unlock Training Cohort';
 
     titleEl.className = 'survey-role-title';
-    titleEl.textContent = 'Select Participant ID (P01–P40) Above';
+    titleEl.textContent = 'Select Participant ID (P01–P40) Above (Survey Ready)';
     if (btnEl) {
-      btnEl.className = 'survey-btn disabled-survey';
-      btnEl.href = '#';
+      btnEl.className = 'survey-btn';
+      const fallbackUrl = new URL(TRAINING_SURVEY_URL);
+      fallbackUrl.searchParams.set('Phase', 'TRAINING');
+      fallbackUrl.searchParams.set('ParticipantID', 'UNSPECIFIED');
+      fallbackUrl.searchParams.set('Cohort', 'NONE');
+      fallbackUrl.searchParams.set('Role', 'UNASSIGNED');
+      btnEl.href = fallbackUrl.toString();
     }
-    labelEl.textContent = 'Select Participant ID to Activate Training Survey';
+    labelEl.textContent = 'Open Qualtrics Training Survey';
     previewEl.innerHTML =
       'Embedded Qualtrics Metadata: <code>ParticipantID=UNSPECIFIED</code> &bull; <code>Cohort=NONE</code> &bull; <code>Role=UNASSIGNED</code>';
     return;
@@ -355,7 +360,6 @@ function syncAssignmentAndSurvey() {
   const cohortSeq = getCohortTrialSequence(info.cohortId);
   const totalRequired = cohortSeq.length;
   const completedInCohort = cohortSeq.filter(x => x.isDone).length;
-  const allAssessmentsDone = isAlreadyUnlocked && totalRequired > 0 && completedInCohort === totalRequired;
 
   const allCompletedRows = cohortSeq.filter(x => x.isDone).map(x => triageResponses[x.key]);
   const primaryRows = allCompletedRows.filter(r => r.is_primary_scenario_trial === 1);
@@ -392,17 +396,9 @@ function syncAssignmentAndSurvey() {
     : `Professional SOC Analyst Training Survey (${info.paddedId})`;
 
   if (btnEl) {
-    if (allAssessmentsDone) {
-      btnEl.className = 'survey-btn';
-      btnEl.href = urlObj.toString();
-      labelEl.textContent = `All ${totalRequired} Training Alerts Complete — Open Qualtrics Training Survey`;
-    } else {
-      btnEl.className = 'survey-btn disabled-survey';
-      btnEl.href = '#';
-      labelEl.textContent = !isAlreadyUnlocked
-        ? `Unlock ${info.cohortTitle} First (${completedInCohort}/${totalRequired})`
-        : `Survey Locked (${completedInCohort} / ${totalRequired} Alerts Completed)`;
-    }
+    btnEl.className = 'survey-btn';
+    btnEl.href = urlObj.toString();
+    labelEl.textContent = `Open Qualtrics Training Survey (${completedInCohort}/${totalRequired} Logged)`;
   }
 
   previewEl.innerHTML =
@@ -1025,21 +1021,8 @@ if (completeStatusBtn) {
 
 const dynamicSurveyBtn = document.getElementById('btnDynamicSurvey');
 if (dynamicSurveyBtn) {
-  dynamicSurveyBtn.addEventListener('click', function (e) {
+  dynamicSurveyBtn.addEventListener('click', function () {
     syncAssignmentAndSurvey();
-    const info = resolveParticipantAssignment(document.getElementById('participantIdSelect').value);
-    if (!info) {
-      e.preventDefault();
-      alert('Please select your assigned Participant ID (P01–P40) in Step 1 first.');
-      document.getElementById('participantIdSelect').focus();
-      return;
-    }
-    const cohortSeq = getCohortTrialSequence(info.cohortId);
-    const completedInCohort = cohortSeq.filter(x => x.isDone).length;
-    if (unlockedCohortId !== info.cohortId || completedInCohort < cohortSeq.length) {
-      e.preventDefault();
-      alert(`Please complete all ${cohortSeq.length} training alerts from left to right before opening the survey (${completedInCohort}/${cohortSeq.length} completed).`);
-    }
   });
 }
 
