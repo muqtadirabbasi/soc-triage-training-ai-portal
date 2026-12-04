@@ -320,44 +320,7 @@ function syncAssignmentAndSurvey() {
   const labelEl = document.getElementById('surveyBtnLabel');
   const previewEl = document.getElementById('surveyParamPreview');
 
-  if (!info) {
-    roleChip.className = 'role-chip';
-    roleChip.textContent = 'Role: Waiting for Participant ID (1–40)';
-    cohortChip.className = 'role-chip';
-    cohortChip.textContent = 'Assigned Cohort: —';
-    unlockBtn.disabled = true;
-    unlockBtn.textContent = 'Unlock Training Cohort';
-
-    titleEl.className = 'survey-role-title';
-    titleEl.textContent = 'Select Participant ID (P01–P40) Above (Survey Ready)';
-    if (btnEl) {
-      btnEl.className = 'survey-btn';
-      const fallbackUrl = new URL(TRAINING_SURVEY_URL);
-      fallbackUrl.searchParams.set('Phase', 'TRAINING');
-      fallbackUrl.searchParams.set('ParticipantID', 'UNSPECIFIED');
-      fallbackUrl.searchParams.set('Cohort', 'NONE');
-      fallbackUrl.searchParams.set('Role', 'UNASSIGNED');
-      btnEl.href = fallbackUrl.toString();
-    }
-    labelEl.textContent = 'Open Qualtrics Training Survey';
-    previewEl.innerHTML =
-      'Embedded Qualtrics Metadata: <code>ParticipantID=UNSPECIFIED</code> &bull; <code>Cohort=NONE</code> &bull; <code>Role=UNASSIGNED</code>';
-    return;
-  }
-
-  roleChip.className = `role-chip ${info.isStudent ? 'student' : 'analyst'}`;
-  roleChip.textContent = `Role: ${info.roleDisplay} (Slot ${info.withinCohortSlot}/10)`;
-
-  const isAlreadyUnlocked = unlockedCohortId === info.cohortId;
-  cohortChip.className = 'role-chip cohort-pill';
-  cohortChip.textContent = `Assigned: ${info.cohortTitle} (${info.blockOrder.replace(/_/g, ' ')}) ${isAlreadyUnlocked ? '(Unlocked)' : '(Locked)'}`;
-
-  unlockBtn.disabled = false;
-  unlockBtn.textContent = isAlreadyUnlocked
-    ? `${info.cohortTitle} Unlocked`
-    : `Unlock ${info.cohortTitle}`;
-
-  const cohortSeq = getCohortTrialSequence(info.cohortId);
+  const cohortSeq = info ? getCohortTrialSequence(info.cohortId) : [];
   const totalRequired = cohortSeq.length;
   const completedInCohort = cohortSeq.filter(x => x.isDone).length;
 
@@ -375,13 +338,13 @@ function syncAssignmentAndSurvey() {
 
   const urlObj = new URL(TRAINING_SURVEY_URL);
   urlObj.searchParams.set('Phase', 'TRAINING');
-  urlObj.searchParams.set('ParticipantID', info.compositeId);
-  urlObj.searchParams.set('GlobalParticipantNumber', String(info.globalId));
-  urlObj.searchParams.set('WithinCohortSlot', String(info.withinCohortSlot));
-  urlObj.searchParams.set('Cohort', info.cohortId);
-  urlObj.searchParams.set('Role', info.roleCode);
-  urlObj.searchParams.set('BlockOrder', info.blockOrder);
-  urlObj.searchParams.set('ConditionOrder', info.orderCode);
+  urlObj.searchParams.set('ParticipantID', info ? info.compositeId : 'UNSPECIFIED');
+  urlObj.searchParams.set('GlobalParticipantNumber', info ? String(info.globalId) : '0');
+  urlObj.searchParams.set('WithinCohortSlot', info ? String(info.withinCohortSlot) : '0');
+  urlObj.searchParams.set('Cohort', info ? info.cohortId : 'NONE');
+  urlObj.searchParams.set('Role', info ? info.roleCode : 'UNASSIGNED');
+  urlObj.searchParams.set('BlockOrder', info ? info.blockOrder : 'NONE');
+  urlObj.searchParams.set('ConditionOrder', info ? info.orderCode : 'NONE');
   urlObj.searchParams.set('TrialsCompleted', String(completedInCohort));
   urlObj.searchParams.set('TotalTrialsRequired', String(totalRequired));
   urlObj.searchParams.set('EscalatedCount', String(escalatedCount));
@@ -389,6 +352,38 @@ function syncAssignmentAndSurvey() {
   urlObj.searchParams.set('PreferNotCount', String(preferNotCount));
   urlObj.searchParams.set('TotalAiQueries', String(totalAiQueries));
   urlObj.searchParams.set('MeanTriageTimeSec', String(meanPrimaryTriageSec));
+
+  if (!info) {
+    roleChip.className = 'role-chip';
+    roleChip.textContent = 'Role: Waiting for Participant ID (1–40)';
+    cohortChip.className = 'role-chip';
+    cohortChip.textContent = 'Assigned Cohort: —';
+    unlockBtn.disabled = true;
+    unlockBtn.textContent = 'Unlock Training Cohort';
+
+    titleEl.className = 'survey-role-title';
+    titleEl.textContent = 'Qualtrics Training Survey (Always Active)';
+    if (btnEl) {
+      btnEl.className = 'survey-btn';
+      btnEl.href = urlObj.toString();
+    }
+    labelEl.textContent = 'Open Qualtrics Training Survey';
+    previewEl.innerHTML =
+      'Embedded Qualtrics Metadata: <code>ParticipantID=UNSPECIFIED</code> &bull; <code>Cohort=NONE</code> &bull; <code>Role=UNASSIGNED</code> &bull; <code>Phase=TRAINING</code>';
+    return;
+  }
+
+  roleChip.className = `role-chip ${info.isStudent ? 'student' : 'analyst'}`;
+  roleChip.textContent = `Role: ${info.roleDisplay} (Slot ${info.withinCohortSlot}/10)`;
+
+  const isAlreadyUnlocked = unlockedCohortId === info.cohortId;
+  cohortChip.className = 'role-chip cohort-pill';
+  cohortChip.textContent = `Assigned: ${info.cohortTitle} (${info.blockOrder.replace(/_/g, ' ')}) ${isAlreadyUnlocked ? '(Unlocked)' : '(Locked)'}`;
+
+  unlockBtn.disabled = false;
+  unlockBtn.textContent = isAlreadyUnlocked
+    ? `${info.cohortTitle} Unlocked`
+    : `Unlock ${info.cohortTitle}`;
 
   titleEl.className = `survey-role-title ${info.isStudent ? 'student-theme' : 'analyst-theme'}`;
   titleEl.textContent = info.isStudent
@@ -398,8 +393,8 @@ function syncAssignmentAndSurvey() {
   if (btnEl) {
     btnEl.className = 'survey-btn';
     btnEl.href = urlObj.toString();
-    labelEl.textContent = `Open Qualtrics Training Survey (${completedInCohort}/${totalRequired} Logged)`;
   }
+  labelEl.textContent = `Open Qualtrics Training Survey (${completedInCohort}/${totalRequired} Logged)`;
 
   previewEl.innerHTML =
     `Progress: <strong>${completedInCohort} / ${totalRequired}</strong> &bull; ` +
