@@ -1,0 +1,1880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SOC Triage Operations - Training Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #0b1120;
+      color: #e2e8f0;
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 20px 16px 36px;
+    }
+    .wrapper { max-width: 1320px; margin: 0 auto; }
+    header {
+      background: linear-gradient(135deg, #111827 0%, #1e1b4b 100%);
+      border: 1px solid #312e81;
+      border-radius: 16px;
+      padding: 20px 26px;
+      margin-bottom: 16px;
+      position: relative;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(99, 102, 241, 0.18);
+      color: #a5b4fc;
+      border: 1px solid rgba(129, 140, 248, 0.4);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    h1 { font-size: 1.55rem; font-weight: 800; color: #ffffff; margin-bottom: 2px; }
+    .subtitle { color: #94a3b8; font-size: 0.88rem; }
+    .export-container { position: absolute; top: 20px; right: 26px; }
+    .btn-export {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn-export:hover { background: #334155; border-color: #94a3b8; }
+
+    .selector-container {
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 14px;
+      padding: 16px 20px;
+      margin-bottom: 14px;
+    }
+    .selector-label { display: block; font-weight: 700; color: #f8fafc; margin-bottom: 8px; font-size: 0.92rem; }
+    .step-badge {
+      background: #4f46e5;
+      color: #fff;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      margin-right: 6px;
+    }
+    .selector-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    .cohort-select {
+      flex: 1;
+      min-width: 260px;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 0.88rem;
+    }
+    .unlock-btn {
+      background: #4f46e5;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 18px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .unlock-btn:hover:not(:disabled) { background: #4338ca; }
+    .unlock-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .assignment-strip { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+    .role-chip {
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 1px solid #334155;
+      padding: 3px 10px;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+    .role-chip.student { background: rgba(14, 165, 233, 0.15); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.35); }
+    .role-chip.analyst { background: rgba(168, 85, 247, 0.15); color: #d8b4fe; border-color: rgba(192, 132, 252, 0.35); }
+    .role-chip.cohort-pill { background: rgba(16, 185, 129, 0.14); color: #6ee7b7; border-color: rgba(52, 211, 153, 0.35); }
+
+    .instructions-box {
+      background: #0f172a;
+      border-left: 4px solid #38bdf8;
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      font-size: 0.84rem;
+      color: #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .cohort-group-block { display: none; margin-bottom: 20px; }
+    .cohort-group-block.visible { display: block; }
+    .group-header-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: #111827;
+      border: 1px solid #1f2937;
+      padding: 10px 16px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      font-weight: 700;
+      color: #fff;
+      font-size: 0.9rem;
+    }
+    .cohort-meta-pill { font-size: 0.74rem; color: #94a3b8; font-weight: 500; }
+
+    .users-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
+      gap: 14px;
+    }
+    .user-card {
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-top: 4px solid #38bdf8;
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .user-card.border-a { border-top-color: #38bdf8; }
+    .user-card.border-b { border-top-color: #f43f5e; }
+    .user-card.locked-card { opacity: 0.55; }
+    .user-card.completed-card { border-color: rgba(16, 185, 129, 0.45); }
+    .user-title { display: flex; justify-content: space-between; align-items: center; font-weight: 800; color: #fff; font-size: 0.95rem; margin-bottom: 4px; }
+    .scen-badge { font-size: 0.7rem; background: #1e293b; color: #cbd5e1; padding: 2px 7px; border-radius: 6px; font-weight: 600; }
+    .user-subtitle { font-size: 0.75rem; font-weight: 700; margin-bottom: 10px; }
+    .user-subtitle.design-a { color: #38bdf8; }
+    .user-subtitle.design-b { color: #fda4af; }
+    .trial-btn-list { display: flex; flex-direction: column; gap: 7px; }
+    .dashboard-btn {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+    }
+    .dashboard-btn:hover:not(:disabled) { background: #2563eb; border-color: #60a5fa; }
+    .dashboard-btn.design-b-btn:hover:not(:disabled) { background: #be123c; border-color: #fb7185; }
+    .dashboard-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .dashboard-btn.completed { background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.45); color: #a7f3d0; }
+    .trial-status-dot { font-size: 0.71rem; opacity: 0.9; }
+
+    .survey-section {
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .single-survey-card {
+      background: #0f172a;
+      border: 1px solid #263148;
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .survey-role-title { font-weight: 700; color: #f8fafc; font-size: 0.9rem; }
+    .survey-role-title.student-theme { color: #7dd3fc; }
+    .survey-role-title.analyst-theme { color: #d8b4fe; }
+    .survey-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: #059669;
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.86rem;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      width: fit-content;
+    }
+    .survey-btn:hover { background: #047857; }
+    .survey-param-preview { font-size: 0.75rem; color: #94a3b8; }
+    .survey-param-preview code { background: #1e293b; color: #e2e8f0; padding: 2px 6px; border-radius: 5px; }
+
+    .footer-section {
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 14px;
+      padding: 16px 20px;
+      font-size: 0.8rem;
+    }
+    .team-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+    .email-link { color: #38bdf8; text-decoration: none; font-size: 0.78rem; }
+
+    /* Modals & No-Scroll Triage Layout */
+    .image-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.88);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+    }
+    .modal-content-wrapper {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      max-width: 95vw;
+      max-height: 92vh;
+      overflow: auto;
+      padding: 14px;
+    }
+    .modal-header-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 12px; }
+    .modal-close { font-size: 1.45rem; color: #94a3b8; cursor: pointer; line-height: 1; padding: 0 4px; }
+    .modal-close:hover { color: #ffffff; }
+    .modal-img { max-width: 90vw; max-height: 82vh; display: block; border-radius: 8px; }
+
+    .triage-modal-box {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      width: 98vw;
+      max-width: 1480px;
+      height: 96vh;
+      display: grid;
+      grid-template-columns: 1.48fr 1fr;
+      overflow: hidden;
+    }
+    @media (max-width: 1024px) {
+      .triage-modal-box { grid-template-columns: 1fr; height: 96vh; overflow-y: auto; }
+    }
+
+    /* Left Pane: Fixed flex column so Playbook/Tools stay at top and Plot fills remaining viewport */
+    .triage-img-pane {
+      padding: 10px 14px;
+      border-right: 1px solid #1e293b;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      height: 100%;
+      overflow: hidden;
+      position: relative;
+    }
+    .top-control-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .toolbar-cluster {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .zoom-btn {
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #475569;
+      border-radius: 7px;
+      padding: 4px 9px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    .zoom-btn:hover { background: #334155; }
+    .zoom-btn.active-toggle {
+      background: #312e81;
+      border-color: #818cf8;
+      color: #ffffff;
+    }
+    .ref-btn-pb {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: #10b981;
+      color: #6ee7b7;
+    }
+    .ref-btn-pb:hover, .ref-btn-pb.active-toggle {
+      background: #059669;
+      border-color: #34d399;
+      color: #ffffff;
+    }
+    .ref-btn-cm { border-color: #38bdf8; color: #7dd3fc; }
+    .ref-btn-bs { border-color: #f43f5e; color: #fda4af; }
+    .ref-btn-ai { border-color: #a78bfa; color: #ddd6fe; }
+
+    .design-guide-bar {
+      background: #111827;
+      border: 1px solid #1e293b;
+      border-left: 4px solid #38bdf8;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.74rem;
+      line-height: 1.38;
+      color: #cbd5e1;
+      flex-shrink: 0;
+    }
+    .design-guide-bar.theme-b { border-left-color: #f43f5e; }
+
+    .viewport-wrapper {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .triage-img-viewport {
+      background: #020617;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      padding: 6px;
+    }
+    .triage-img-viewport img { width: 100%; height: auto; display: block; border-radius: 6px; }
+
+    /* Floating Overlay Drawers for Playbook & AI Helper (Zero Vertical Page Shift) */
+    .floating-drawer {
+      display: none;
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      right: 8px;
+      z-index: 30;
+      background: rgba(15, 23, 42, 0.97);
+      backdrop-filter: blur(8px);
+      border: 1px solid #475569;
+      border-radius: 10px;
+      padding: 10px 12px;
+      box-shadow: 0 18px 38px rgba(0, 0, 0, 0.75);
+      max-height: calc(100% - 16px);
+      overflow-y: auto;
+    }
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #1e293b;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .drawer-close-btn {
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 0.72rem;
+      cursor: pointer;
+    }
+    .drawer-close-btn:hover { background: #334155; color: #fff; }
+
+    .ai-helper-box { display: flex; flex-direction: column; gap: 8px; }
+    .ai-quick-prompts { display: flex; gap: 6px; flex-wrap: wrap; }
+    .ai-input-row { display: flex; gap: 8px; }
+    .ai-input { flex: 1; background: #111827; color: #f8fafc; border: 1px solid #334155; border-radius: 7px; padding: 6px 10px; font-size: 0.78rem; }
+    .ai-response-area { background: #111827; border: 1px solid #1e293b; border-radius: 7px; padding: 8px 10px; font-size: 0.76rem; color: #e2e8f0; white-space: pre-wrap; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.73rem; }
+    th, td { border: 1px solid #1f2937; padding: 6px 8px; text-align: left; vertical-align: top; }
+    th { background: #0f172a; color: #f8fafc; position: sticky; top: 0; z-index: 2; }
+    .pb-tag { display: inline-block; padding: 1px 6px; border-radius: 5px; font-size: 0.66rem; font-weight: 700; margin-top: 2px; }
+    .pb-tag.threat { background: rgba(244, 63, 94, 0.2); color: #fda4af; }
+    .pb-tag.mixed { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+    .pb-tag.benign { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+
+    /* Right Pane: Compact No-Scroll Form */
+    .triage-form-pane {
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+      overflow-y: auto;
+      gap: 6px;
+    }
+    .score-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 8px;
+      padding: 7px 9px;
+      margin-bottom: 8px;
+      font-size: 0.72rem;
+    }
+    .score-strip div span { display: block; color: #94a3b8; font-size: 0.66rem; }
+    .score-strip div strong { font-size: 0.78rem; color: #f8fafc; }
+
+    .form-section { margin-bottom: 8px; }
+    .sec-lbl { display: block; font-size: 0.76rem; font-weight: 700; color: #f1f5f9; margin-bottom: 4px; }
+    .choice-btn-group { display: flex; flex-direction: column; gap: 4px; }
+    .choice-opt {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: #111827;
+      border: 1px solid #334155;
+      border-radius: 7px;
+      padding: 5px 9px;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+    .choice-opt.muted-opt { color: #94a3b8; }
+    .triage-select {
+      width: 100%;
+      background: #111827;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-size: 0.75rem;
+    }
+    .checkbox-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 3px 8px;
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-size: 0.7rem;
+    }
+    .checkbox-grid label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+    .slider-row input[type="range"] { width: 100%; accent-color: #7c3aed; height: 14px; }
+    .range-hints { display: flex; justify-content: space-between; font-size: 0.66rem; color: #94a3b8; }
+    .likert-bar { display: flex; flex-wrap: wrap; gap: 5px; }
+    .likert-bar label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #111827;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 0.72rem;
+      cursor: pointer;
+    }
+
+    .passkey-modal-content {
+      background: #111827;
+      border: 1px solid #374151;
+      border-radius: 14px;
+      padding: 22px;
+      width: 100%;
+      max-width: 380px;
+    }
+    .passkey-header { font-size: 1.05rem; font-weight: 800; color: #fff; margin-bottom: 6px; }
+    .passkey-desc { font-size: 0.83rem; color: #94a3b8; margin-bottom: 14px; }
+    .passkey-input {
+      width: 100%;
+      background: #0f172a;
+      color: #fff;
+      border: 1px solid #475569;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 1.1rem;
+      letter-spacing: 0.25em;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    .passkey-btn-stack { display: flex; gap: 10px; }
+    .passkey-btn { flex: 1; padding: 9px 14px; border-radius: 9px; font-weight: 700; font-size: 0.82rem; cursor: pointer; border: none; }
+    .passkey-cancel { background: #1e293b; color: #cbd5e1; }
+    .passkey-submit { background: #4f46e5; color: #ffffff; }
+    .passkey-submit:hover { background: #4338ca; }
+    .error-shake { animation: shake 0.25s ease-in-out; border-color: #f87171 !important; }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="wrapper">
+    <header>
+      <div class="badge">Participant Training Environment (P01–P40 &bull; 5 Anonymized Training Profiles)</div>
+      <h1>SOC Triage Operations - Training Portal</h1>
+      <div class="subtitle">Guided Plot Calibration &amp; Sequential Triage Practice Hub</div>
+
+      <div class="export-container">
+        <button type="button" id="btnExportSession" class="btn-export">
+          Download Training Log (CSV) (<span id="loggedCount">0</span>)
+        </button>
+      </div>
+    </header>
+
+    <div class="selector-container">
+      <label class="selector-label" for="participantIdSelect">
+        <span class="step-badge">Step 1</span> Select Your Assigned Participant ID (1–40):
+      </label>
+      <div class="selector-row">
+        <select id="participantIdSelect" class="cohort-select">
+          <option value="" disabled selected>-- Select Participant ID (P01 – P40) --</option>
+        </select>
+        <button type="button" id="btnUnlockAssignedCohort" class="unlock-btn" disabled>
+          Unlock Training Cohort
+        </button>
+      </div>
+
+      <div class="assignment-strip">
+        <span id="roleStatusChip" class="role-chip">Role: Waiting for Participant ID (1–40)</span>
+        <span id="cohortStatusChip" class="role-chip">Assigned Cohort: —</span>
+      </div>
+    </div>
+
+    <div class="instructions-box">
+      <div><strong>Training Protocol Notice:</strong> Practice assessments unlock strictly from <strong>left to right</strong> across 5 Anonymized User Profiles (dates hidden, day of week shown). Use the Playbook, Reference Plots, and AI Plot Helper in the top bar of the review window to inspect <strong style="color:#38bdf8;">Design A (Standardized Z-Score Bar Plot)</strong> and <strong style="color:#f43f5e;">Design B (SHAP Feature Attribution Waterfall Plot)</strong>.</div>
+      <div id="manifestStatus" style="color:#38bdf8;font-weight:600;">Loading training stimulus manifest...</div>
+    </div>
+
+    <div id="cohort-1" class="cohort-group-block"></div>
+    <div id="cohort-2" class="cohort-group-block"></div>
+    <div id="cohort-3" class="cohort-group-block"></div>
+    <div id="cohort-4" class="cohort-group-block"></div>
+
+    <div class="survey-section">
+      <h2 style="color: #10b981; font-size: 1.05rem; font-weight: 800;">Training Phase Completion &amp; Qualtrics Survey</h2>
+      <p style="color: #94a3b8; font-size: 0.83rem;">
+        Open the Qualtrics training survey anytime below or download your local training CSV log:
+      </p>
+
+      <div class="single-survey-card">
+        <div id="surveyRoleTitle" class="survey-role-title">Qualtrics Training Survey (Always Active)</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+          <a id="btnDynamicSurvey" class="survey-btn" href="https://uwaterloo.ca1.qualtrics.com/jfe/form/SV_0ARIpIiKkoRo4FE?Phase=TRAINING&ParticipantID=UNSPECIFIED&Cohort=NONE&Role=UNASSIGNED" target="_blank" rel="noopener noreferrer">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            <span id="surveyBtnLabel">Open Qualtrics Training Survey</span>
+          </a>
+          <button type="button" id="btnTrainingCompleteStatus" class="btn-export">
+            Download Training Log (CSV)
+          </button>
+        </div>
+        <div id="surveyParamPreview" class="survey-param-preview">
+          Embedded Qualtrics Metadata: <code>ParticipantID=UNSPECIFIED</code> &bull; <code>Cohort=NONE</code> &bull; <code>Role=UNASSIGNED</code> &bull; <code>Phase=TRAINING</code>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-section">
+      <h2 style="font-size: 0.78rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px;">
+        Research Investigation &amp; Contact Desk
+      </h2>
+      <div class="team-grid">
+        <div>
+          <p style="color: #ffffff; font-weight: 700; margin-bottom: 2px;">Abdul Muqtadir Abbasi</p>
+          <p style="color: #a78bfa; font-weight: 500; margin-bottom: 2px;">Principal Investigator &bull; PhD Candidate</p>
+          <p style="color: #64748b; margin-bottom: 2px;">Systems Design Engineering, University of Waterloo</p>
+          <a href="mailto:amabbasi@uwaterloo.ca" class="email-link">amabbasi@uwaterloo.ca</a>
+        </div>
+        <div>
+          <p style="color: #ffffff; font-weight: 700; margin-bottom: 2px;">Fariha Muqtadir</p>
+          <p style="color: #38bdf8; font-weight: 500; margin-bottom: 2px;">Co-Investigator &bull; PhD Candidate</p>
+          <p style="color: #64748b; margin-bottom: 2px;">Systems Design Engineering, University of Waterloo</p>
+          <a href="mailto:fmuqtadi@uwaterloo.ca" class="email-link">fmuqtadi@uwaterloo.ca</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Screen Lightbox -->
+  <div id="matrixModal" class="image-modal">
+    <div class="modal-content-wrapper">
+      <div class="modal-header-bar">
+        <span id="lightboxTitle" style="color:#f8fafc;font-weight:700;font-size:0.88rem;">Plot View</span>
+        <span class="modal-close" id="modalClose">&times;</span>
+      </div>
+      <img class="modal-img" id="modalTargetImg" src="" alt="Explanation Plot View">
+    </div>
+  </div>
+
+  <!-- No-Scroll Triage Modal -->
+  <div id="triageModal" class="image-modal">
+    <div class="triage-modal-box">
+      <!-- Left Pane: Unified Top Action Bar + Guide + Full-Height Plot + Floating Overlays -->
+      <div class="triage-img-pane">
+        <div class="top-control-strip">
+          <div class="toolbar-cluster">
+            <span id="triageModalTitle" style="color:#ffffff;font-weight:700;font-size:0.84rem;">Alert Review</span>
+            <span id="triageDesignBadge" class="badge" style="margin:0;font-size:0.7rem;padding:2px 8px;">Design A</span>
+          </div>
+
+          <div class="toolbar-cluster">
+            <button type="button" class="zoom-btn ref-btn-pb" id="btnToggleRefTable">Show Playbook</button>
+            <button type="button" class="zoom-btn ref-btn-ai" id="btnToggleAiHelper">AI Plot Helper</button>
+            <button type="button" class="zoom-btn ref-btn-cm" id="btnModalConfusionMatrix">Confusion Matrix</button>
+            <button type="button" class="zoom-btn ref-btn-bs" id="btnModalBeeswarm">Global SHAP Beeswarm</button>
+            <span style="color:#334155;margin:0 1px;">|</span>
+            <button type="button" class="zoom-btn" id="btnZoomOut" title="Zoom Out">&minus;</button>
+            <button type="button" class="zoom-btn" id="btnZoomReset" title="Reset Width"><span id="zoomLevelLabel">100%</span></button>
+            <button type="button" class="zoom-btn" id="btnZoomIn" title="Zoom In">+</button>
+            <button type="button" class="zoom-btn" id="btnFullLightbox" style="border-color:#38bdf8;color:#38bdf8;">Full-Screen</button>
+          </div>
+        </div>
+
+        <div id="designGuideBar" class="design-guide-bar"></div>
+
+        <div class="viewport-wrapper">
+          <!-- Floating Playbook Drawer (Overlays plot without scrolling) -->
+          <div id="refTableContainer" class="floating-drawer">
+            <div class="drawer-header">
+              <span>SOC Insider Threat Scenario Playbook</span>
+              <button type="button" class="drawer-close-btn" id="btnCloseRefTable">Close &times;</button>
+            </div>
+            <div style="overflow-x:auto;">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="min-width:130px;">Category / Scenario</th>
+                    <th style="min-width:250px;">Full Behavioral Description</th>
+                    <th style="min-width:165px;">Primary Indicators (Strongest Drivers)</th>
+                    <th style="min-width:165px;">Secondary / Co-Occurring Indicators</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>Scenario 1</strong><br><span class="pb-tag threat">WikiLeaks Exfiltration</span></td>
+                    <td>A user who did not previously use removable drives or work after hours suddenly begins logging in after hours, using a removable thumb drive, and uploading sensitive data to <code>wikileaks.org</code>, leaving the organization shortly thereafter.</td>
+                    <td>&bull; <strong>WikiLeaks Access Count</strong><br>&bull; <strong>Thumb Drive / Removable Media Usage</strong></td>
+                    <td>&bull; After-hours activity (Evening/Night/Weekend)<br>&bull; <strong>Sudden Departure Flag</strong></td>
+                  </tr>
+                  <tr>
+                    <td><strong>Scenario 2</strong><br><span class="pb-tag threat">Pre-Departure IP Theft</span></td>
+                    <td>A user begins surfing external job websites and soliciting employment from a competitor. Before leaving the company, they use a thumb drive at markedly higher rates than their baseline to steal proprietary data.</td>
+                    <td>&bull; <strong>Thumb Drive Usage Count</strong> (sharp spike above baseline)<br>&bull; <strong>Job Site Access / Competitor Email Count</strong></td>
+                    <td>&bull; <strong>Sudden Departure Flag</strong><br>&bull; Elevated <code>File</code> / <code>Http</code> activity transitions</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Scenario 3</strong><br><span class="pb-tag threat">Keylogger &amp; Sabotage</span></td>
+                    <td>A disgruntled system administrator downloads a keylogger and uses a thumb drive to transfer it to their supervisor's machine. The next day, they use the collected credentials to log in as the supervisor and send out an alarming mass email causing organization-wide panic before leaving immediately.</td>
+                    <td>&bull; <strong>Keylogger Download Count</strong><br>&bull; <strong>Mass Email Count</strong> (5 or more recipients)</td>
+                    <td>&bull; <strong>Thumb Drive Usage Count</strong> (transferring keylogger)<br>&bull; <strong>Unauthorized / Suspicious PC Login</strong><br>&bull; <strong>Sudden Departure Flag</strong></td>
+                  </tr>
+                  <tr>
+                    <td><strong>Scenario 4</strong><br><span class="pb-tag threat">Lateral Snooping &amp; Home Email</span></td>
+                    <td>A user repeatedly logs into another user's workstation, searches for interesting or confidential files, and emails them to their personal home email address (e.g., Gmail, Yahoo, Hotmail), with frequency escalating over time.</td>
+                    <td>&bull; <strong>Unauthorized / Non-Primary PC Login</strong><br>&bull; <strong>Home Email Count</strong></td>
+                    <td>&bull; <strong>File Search / Decoy File Access Count</strong><br>&bull; <code>Http &rarr; File</code> or <code>File &rarr; Http</code> transitions</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Mixed Mode</strong><br><span class="pb-tag mixed">Multi-Vector Attack</span></td>
+                    <td>A compound threat profile in which a user exhibits behavioral indicators spanning <strong>two or more</strong> distinct insider scenarios within the same observation window (e.g., unauthorized PC snooping + home email exfiltration combined with WikiLeaks uploads or job-search USB theft).</td>
+                    <td>&bull; Two or more primary threat indicators active simultaneously (e.g., <strong>WikiLeaks + Home Email</strong> or <strong>Unauthorized Login + Thumb Drive</strong>)</td>
+                    <td>&bull; Multi-channel spikes across <code>email</code>, <code>http</code>, <code>file</code>, and after-hours timing</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Benign Anomaly</strong><br><span class="pb-tag benign">Non-Malicious Outlier</span></td>
+                    <td>A legitimate employee whose daily reconstruction score crosses the MAD threshold due to an unusual but benign workload surge (e.g., deadline crunch, heavy email volume, atypical meeting gaps, or routine authorized USB use) with <strong>no</strong> malicious exfiltration or unauthorized access.</td>
+                    <td>&bull; <strong>Routine Workload / Timing Spike</strong> (<code>Morning</code>/<code>Afternoon</code> count, inter-activity time, or <code>Logon &rarr; Email</code>)</td>
+                    <td>&bull; Occasional authorized <code>Thumb Drive</code> or <code>Weekend</code> work without WikiLeaks, keyloggers, decoy files, or unauthorized logins</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Floating AI Helper Drawer (Overlays plot without scrolling) -->
+          <div id="aiHelperContainer" class="floating-drawer">
+            <div class="drawer-header">
+              <span style="color:#ddd6fe;">AI Plot Helper (Visual Encoding Guide)</span>
+              <button type="button" class="drawer-close-btn" id="btnCloseAiHelper">Close &times;</button>
+            </div>
+            <div class="ai-helper-box">
+              <div class="ai-quick-prompts">
+                <button type="button" class="zoom-btn ai-chip" data-q="How do I read the colors and axis on this chart?">Read Axes &amp; Colors</button>
+                <button type="button" class="zoom-btn ai-chip" data-q="What do the numbers and cutoff values at the top mean?">Explain Score &amp; Cutoff</button>
+                <button type="button" class="zoom-btn ai-chip" data-q="How do I identify the strongest behavioral drivers shown here?">Find Top Drivers</button>
+              </div>
+              <div class="ai-input-row">
+                <input type="text" id="aiQuestionInput" class="ai-input" placeholder="Ask how to read this Z-score or SHAP plot...">
+                <button type="button" id="btnAskAiHelper" class="zoom-btn ref-btn-ai">Ask AI</button>
+              </div>
+              <div id="aiHelperResponse" class="ai-response-area">
+                Click a quick question above or ask how to interpret the visual encoding of this chart.
+              </div>
+            </div>
+          </div>
+
+          <!-- Main Plot Viewport -->
+          <div class="triage-img-viewport" id="triageImgViewport">
+            <img id="triageTargetImg" src="" alt="Behavioral Explanation Plot" title="Click to toggle 100% / 145% zoom">
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Pane: Compact Triage Form -->
+      <div class="triage-form-pane">
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <strong style="color:#ffffff;font-size:0.9rem;">Analyst Triage Decision &amp; Behavioral Attribution</strong>
+            <span class="modal-close" id="triageClose" style="margin:0;">&times;</span>
+          </div>
+
+          <div class="score-strip" id="scoreStripContainer"></div>
+
+          <div class="form-section">
+            <label class="sec-lbl">1. Triage Classification Decision:</label>
+            <div class="choice-btn-group">
+              <label class="choice-opt">
+                <input type="radio" name="decision" value="THREAT">
+                <span>Escalate as Insider Threat / Malicious Anomaly</span>
+              </label>
+              <label class="choice-opt">
+                <input type="radio" name="decision" value="BENIGN">
+                <span>Dismiss as Benign (Normal or Benign Anomaly)</span>
+              </label>
+              <label class="choice-opt muted-opt">
+                <input type="radio" name="decision" value="PREFER_NOT_TO_ANSWER">
+                <span>Prefer not to answer</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <label class="sec-lbl" for="primaryCue">2. Primary Behavioral Indicator (Strongest Driver):</label>
+            <select id="primaryCue" class="triage-select">
+              <option value="">-- Select primary indicator --</option>
+              <option value="wikileaks_access">WikiLeaks Access</option>
+              <option value="thumb_removable_drive">Thumb Drive / Removable Media Usage</option>
+              <option value="job_site_competitor">Job Site Surfing / Competitor Email</option>
+              <option value="keylogger_download">Keylogger / Spyware Download</option>
+              <option value="mass_email">Mass Email Burst (5 or more Recipients)</option>
+              <option value="unauthorized_pc_login">Unauthorized / Non-Primary PC Logon</option>
+              <option value="file_search_decoy">Decoy / Sensitive File Search &amp; Access</option>
+              <option value="home_email">Personal / Home Email Exfiltration</option>
+              <option value="after_hours_departure">After-Hours (Evening / Night / Weekend) / Sudden Departure</option>
+              <option value="workload_timing_spike">Routine Workload / Inter-Activity Timing Spike</option>
+              <option value="prefer_not_to_answer">Prefer not to answer</option>
+            </select>
+          </div>
+
+          <div class="form-section">
+            <label class="sec-lbl">3. Secondary / Co-Occurring Indicators (Check all additional cues):</label>
+            <div class="checkbox-grid" id="secondaryCueGroup">
+              <label><input type="checkbox" name="secondaryCue" value="wikileaks_access"> WikiLeaks Access</label>
+              <label><input type="checkbox" name="secondaryCue" value="thumb_removable_drive"> Thumb / Removable Drive</label>
+              <label><input type="checkbox" name="secondaryCue" value="job_site_competitor"> Job Site / Competitor Email</label>
+              <label><input type="checkbox" name="secondaryCue" value="keylogger_download"> Keylogger Download</label>
+              <label><input type="checkbox" name="secondaryCue" value="mass_email"> Mass Email (5+ recipients)</label>
+              <label><input type="checkbox" name="secondaryCue" value="unauthorized_pc_login"> Unauthorized PC Login</label>
+              <label><input type="checkbox" name="secondaryCue" value="file_search_decoy"> Decoy / Sensitive File Access</label>
+              <label><input type="checkbox" name="secondaryCue" value="home_email"> Home Email (Gmail/Yahoo/Hotmail)</label>
+              <label><input type="checkbox" name="secondaryCue" value="after_hours_weekend"> After-Hours / Weekend</label>
+              <label><input type="checkbox" name="secondaryCue" value="sudden_departure"> Sudden Departure Flag</label>
+              <label><input type="checkbox" name="secondaryCue" value="workload_timing_spike"> Workload / Timing Variance</label>
+              <label><input type="checkbox" name="secondaryCue" value="prefer_not_to_answer"> Prefer not to answer</label>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <label class="sec-lbl" for="scenarioHypothesis">4. Suspected Scenario / Pattern Type:</label>
+            <select id="scenarioHypothesis" class="triage-select">
+              <option value="">-- Select scenario / pattern type --</option>
+              <option value="S1_wikileaks">Scenario 1: WikiLeaks Exfiltration (USB + WikiLeaks + After-Hours)</option>
+              <option value="S2_ip_theft">Scenario 2: Pre-Departure IP Theft (Job Sites / Competitor + USB)</option>
+              <option value="S3_keylogger_sabotage">Scenario 3: Keylogger / Mass Email Sabotage</option>
+              <option value="S4_lateral_home_email">Scenario 4: Unauthorized PC Login + File Search + Home Email</option>
+              <option value="MIXED_MODE">Mixed Mode: Multiple Co-Occurring Attack Scenarios</option>
+              <option value="BENIGN_ANOMALY">Benign Anomaly: High Workload / Timing Shift (Non-Malicious)</option>
+              <option value="NORMAL_BASELINE">Normal Baseline Activity</option>
+              <option value="prefer_not_to_answer">Prefer not to answer</option>
+            </select>
+          </div>
+
+          <div class="form-section">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;">
+              <label class="sec-lbl" for="confidenceRange" style="margin:0;">
+                5. Overall Decision Confidence: <strong id="confidenceVal" style="color:#a78bfa;">50%</strong>
+              </label>
+              <label style="font-size:0.7rem;color:#94a3b8;cursor:pointer;display:flex;align-items:center;gap:4px;">
+                <input type="checkbox" id="confPreferNot" style="accent-color:#7c3aed;"> Prefer not to answer
+              </label>
+            </div>
+            <div class="slider-row">
+              <input type="range" id="confidenceRange" min="0" max="100" step="5" value="50">
+            </div>
+            <div class="range-hints">
+              <span>0% (Guess)</span>
+              <span>50%</span>
+              <span>100% (Certain)</span>
+            </div>
+          </div>
+
+          <div class="form-section" style="margin-bottom:4px;">
+            <label class="sec-lbl">6. Explanation Helpfulness (1 = Not Helpful, 5 = Extremely Helpful):</label>
+            <div class="likert-bar" id="helpfulnessLikert">
+              <label><input type="radio" name="helpfulness" value="1">1</label>
+              <label><input type="radio" name="helpfulness" value="2">2</label>
+              <label><input type="radio" name="helpfulness" value="3">3</label>
+              <label><input type="radio" name="helpfulness" value="4">4</label>
+              <label><input type="radio" name="helpfulness" value="5">5</label>
+              <label><input type="radio" name="helpfulness" value="prefer_not_to_answer">Prefer not to answer</label>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div id="triageValidationMsg" style="color:#f87171;font-size:0.74rem;margin-bottom:5px;display:none;">
+            Please complete Questions 1, 2, 4, and 6 (or select "Prefer not to answer") before saving.
+          </div>
+          <button type="button" id="btnSaveTriage" class="passkey-btn passkey-submit" style="width:100%;">
+            Save &amp; Lock Training Decision
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Passkey Modal -->
+  <div id="passkeyModal" class="image-modal">
+    <div class="passkey-modal-content">
+      <div class="passkey-header">Training Verification Required</div>
+      <div class="passkey-desc" id="passkeyModalDesc">Please enter the 5-digit security token key assigned to this training cohort.</div>
+      <input type="password" id="passkeyField" class="passkey-input" maxlength="5" placeholder="•••••">
+      <div class="passkey-btn-stack">
+        <button type="button" id="passkeyCancelBtn" class="passkey-btn passkey-cancel">Cancel</button>
+        <button type="button" id="passkeySubmitBtn" class="passkey-btn passkey-submit">Unlock Cohort</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const passkeyRegistry = {
+      'cohort-1': '12034',
+      'cohort-2': '21043',
+      'cohort-3': '34012',
+      'cohort-4': '43021'
+    };
+
+    const TRAINING_SURVEY_URL = 'https://uwaterloo.ca1.qualtrics.com/jfe/form/SV_0ARIpIiKkoRo4FE';
+
+    const ANONYMIZED_USER_MAP = {
+      'FZG0389': '611',
+      'TRC1838': '622',
+      'CWW1120': '633',
+      'ASH0298': '644',
+      'AAB1762': '655'
+    };
+
+    function getAnonUserCode(certId) {
+      const upper = String(certId || '').trim().toUpperCase();
+      return ANONYMIZED_USER_MAP[upper] || upper;
+    }
+
+    function getAnonUserLabel(certId) {
+      return `User ${getAnonUserCode(certId)}`;
+    }
+
+    const ALLOWED_TRAINING_DATES = {};
+    const BENIGN_CHECK_CERT_ID = 'AAB1762';
+    const MAX_BENIGN_CHECK_TRIALS = 2;
+
+    const COHORT_MATRIX = {
+      'cohort-1': {
+        title: 'Training Cohort Group 1',
+        shortCode: 'TR1',
+        blockOrder: 'A_to_B',
+        orderCode: 'A_S1_S3__BENIGN_A__B_S2_S4',
+        composition: 'P01–P10 (P01–P05 STU • P06–P10 SOC) • A -> B: A={611,633}, B={622,644}, User 655 (Slot 3, A)',
+        slots: [
+          { cert_id: 'FZG0389', scenario: 'S1', label: 'User 611', design: 'A', isBenignCheck: false },
+          { cert_id: 'CWW1120', scenario: 'S3', label: 'User 633', design: 'A', isBenignCheck: false },
+          { cert_id: 'AAB1762', scenario: 'BENIGN', label: 'User 655', design: 'A', isBenignCheck: true },
+          { cert_id: 'TRC1838', scenario: 'S2', label: 'User 622', design: 'B', isBenignCheck: false },
+          { cert_id: 'ASH0298', scenario: 'S4', label: 'User 644', design: 'B', isBenignCheck: false }
+        ]
+      },
+      'cohort-2': {
+        title: 'Training Cohort Group 2',
+        shortCode: 'TR2',
+        blockOrder: 'A_to_B',
+        orderCode: 'A_S2_S4__BENIGN_A__B_S1_S3',
+        composition: 'P11–P20 (P11–P15 STU • P16–P20 SOC) • A -> B: A={622,644}, B={611,633}, User 655 (Slot 2, A)',
+        slots: [
+          { cert_id: 'TRC1838', scenario: 'S2', label: 'User 622', design: 'A', isBenignCheck: false },
+          { cert_id: 'AAB1762', scenario: 'BENIGN', label: 'User 655', design: 'A', isBenignCheck: true },
+          { cert_id: 'ASH0298', scenario: 'S4', label: 'User 644', design: 'A', isBenignCheck: false },
+          { cert_id: 'FZG0389', scenario: 'S1', label: 'User 611', design: 'B', isBenignCheck: false },
+          { cert_id: 'CWW1120', scenario: 'S3', label: 'User 633', design: 'B', isBenignCheck: false }
+        ]
+      },
+      'cohort-3': {
+        title: 'Training Cohort Group 3',
+        shortCode: 'TR3',
+        blockOrder: 'B_to_A',
+        orderCode: 'B_S1_S3__BENIGN_A__A_S2_S4',
+        composition: 'P21–P30 (P21–P25 STU • P26–P30 SOC) • B -> A: B={611,633}, A={622,644}, User 655 (Slot 3, A)',
+        slots: [
+          { cert_id: 'FZG0389', scenario: 'S1', label: 'User 611', design: 'B', isBenignCheck: false },
+          { cert_id: 'CWW1120', scenario: 'S3', label: 'User 633', design: 'B', isBenignCheck: false },
+          { cert_id: 'AAB1762', scenario: 'BENIGN', label: 'User 655', design: 'A', isBenignCheck: true },
+          { cert_id: 'TRC1838', scenario: 'S2', label: 'User 622', design: 'A', isBenignCheck: false },
+          { cert_id: 'ASH0298', scenario: 'S4', label: 'User 644', design: 'A', isBenignCheck: false }
+        ]
+      },
+      'cohort-4': {
+        title: 'Training Cohort Group 4',
+        shortCode: 'TR4',
+        blockOrder: 'B_to_A',
+        orderCode: 'B_S2_S4__BENIGN_A__A_S1_S3',
+        composition: 'P31–P40 (P31–P35 STU • P36–P40 SOC) • B -> A: B={622,644}, A={611,633}, User 655 (Slot 2, A)',
+        slots: [
+          { cert_id: 'TRC1838', scenario: 'S2', label: 'User 622', design: 'B', isBenignCheck: false },
+          { cert_id: 'AAB1762', scenario: 'BENIGN', label: 'User 655', design: 'A', isBenignCheck: true },
+          { cert_id: 'ASH0298', scenario: 'S4', label: 'User 644', design: 'B', isBenignCheck: false },
+          { cert_id: 'FZG0389', scenario: 'S1', label: 'User 611', design: 'A', isBenignCheck: false },
+          { cert_id: 'CWW1120', scenario: 'S3', label: 'User 633', design: 'A', isBenignCheck: false }
+        ]
+      }
+    };
+
+    let manifestTrials = [];
+    let pendingCohortId = '';
+    let unlockedCohortId = '';
+    let activeTrialContext = null;
+    let currentZoomPct = 100;
+    let sessionSequenceCounter = 0;
+    const triageResponses = {};
+
+    let trialTelemetry = {
+      trial_order: 0,
+      case_load_ts: 0,
+      first_interaction_ts: null,
+      verdict_changes: 0,
+      max_scroll_depth_pct: 0,
+      chart_interaction_count: 0,
+      chart_dwell_ms: 0,
+      chart_hover_enter_ts: null,
+      playbook_opened_count: 0,
+      confusion_matrix_opened_count: 0,
+      beeswarm_opened_count: 0,
+      ai_helper_opened_count: 0,
+      ai_queries_count: 0
+    };
+
+    function basename(pathStr) {
+      return String(pathStr || '').split(/[\\/]/).pop();
+    }
+
+    function resolvePlotPath(trial, designKey, folderName, suffix) {
+      const rawPath = trial?.[designKey];
+      const fileName = basename(rawPath) || `${trial.trial_id}_${suffix}.png`;
+      return `./data/training/${folderName}/${fileName}`;
+    }
+
+    function isBenignTrialSlot(slot, trial) {
+      return Boolean(
+        slot?.isBenignCheck ||
+        String(slot?.cert_id || '').toUpperCase() === BENIGN_CHECK_CERT_ID ||
+        String(trial?.cert_id || '').toUpperCase() === BENIGN_CHECK_CERT_ID ||
+        String(trial?.scenario || '').toUpperCase() === 'BENIGN'
+      );
+    }
+
+    function getEffectiveDesign(slot, trial) {
+      if (isBenignTrialSlot(slot, trial)) return 'A';
+      return slot?.design === 'B' ? 'B' : 'A';
+    }
+
+    function markFirstInteraction() {
+      if (trialTelemetry.first_interaction_ts === null && trialTelemetry.case_load_ts > 0) {
+        trialTelemetry.first_interaction_ts = performance.now();
+      }
+    }
+
+    function updateScrollDepth() {
+      const vp = document.getElementById('triageImgViewport');
+      if (!vp) return;
+      const scrollable = vp.scrollHeight - vp.clientHeight;
+      let pct = 100;
+      if (scrollable > 4) {
+        pct = Math.min(100, Math.max(0, ((vp.scrollTop + vp.clientHeight) / vp.scrollHeight) * 100));
+      }
+      if (pct > trialTelemetry.max_scroll_depth_pct) {
+        trialTelemetry.max_scroll_depth_pct = Number(pct.toFixed(1));
+      }
+    }
+
+    function flushChartDwell() {
+      if (trialTelemetry.chart_hover_enter_ts !== null) {
+        trialTelemetry.chart_dwell_ms += (performance.now() - trialTelemetry.chart_hover_enter_ts);
+        trialTelemetry.chart_hover_enter_ts = null;
+      }
+    }
+
+    function openLightboxPlot(src, title) {
+      if (!src) return;
+      document.getElementById('lightboxTitle').textContent = title || 'Plot View';
+      document.getElementById('modalTargetImg').src = src;
+      document.getElementById('matrixModal').style.display = 'flex';
+    }
+
+    function closeDrawers() {
+      const pbBox = document.getElementById('refTableContainer');
+      const pbBtn = document.getElementById('btnToggleRefTable');
+      const aiBox = document.getElementById('aiHelperContainer');
+      const aiBtn = document.getElementById('btnToggleAiHelper');
+
+      pbBox.style.display = 'none';
+      pbBtn.textContent = 'Show Playbook';
+      pbBtn.classList.remove('active-toggle');
+
+      aiBox.style.display = 'none';
+      aiBtn.textContent = 'AI Plot Helper';
+      aiBtn.classList.remove('active-toggle');
+    }
+
+    function resolveShapBoundValue(trial, primaryKeys, fallbackKeys) {
+      for (const k of [...primaryKeys, ...fallbackKeys]) {
+        if (trial && trial[k] !== undefined && trial[k] !== null && trial[k] !== '') {
+          const num = Number(trial[k]);
+          return Number.isFinite(num) ? num : String(trial[k]);
+        }
+      }
+      return 'missing_in_manifest';
+    }
+
+    function resolveParticipantAssignment(globalId) {
+      const idNum = parseInt(globalId, 10);
+      if (!idNum || idNum < 1 || idNum > 40) return null;
+      const cohortIndex = Math.floor((idNum - 1) / 10) + 1;
+      const withinCohortSlot = ((idNum - 1) % 10) + 1;
+      const isStudent = withinCohortSlot <= 5;
+      const cohortId = `cohort-${cohortIndex}`;
+      const cohortCfg = COHORT_MATRIX[cohortId];
+      const paddedId = `P${String(idNum).padStart(2, '0')}`;
+      const compositeId = `${paddedId}_${cohortCfg.shortCode}_${isStudent ? 'STU' : 'SOC'}`;
+
+      return {
+        globalId: idNum,
+        paddedId,
+        compositeId,
+        withinCohortSlot,
+        cohortIndex,
+        cohortId,
+        cohortTitle: cohortCfg.title,
+        blockOrder: cohortCfg.blockOrder,
+        orderCode: cohortCfg.orderCode,
+        isStudent,
+        roleCode: isStudent ? 'Student_Staff' : 'SOC_Analyst',
+        roleDisplay: isStudent ? 'University Student / Staff' : 'Professional SOC Analyst'
+      };
+    }
+
+    function populateParticipantDropdown() {
+      const sel = document.getElementById('participantIdSelect');
+      for (let c = 1; c <= 4; c++) {
+        const og = document.createElement('optgroup');
+        const startId = (c - 1) * 10 + 1;
+        const endId = c * 10;
+        og.label = `Cohort ${c} (P${String(startId).padStart(2, '0')}–P${String(endId).padStart(2, '0')})`;
+        for (let i = startId; i <= endId; i++) {
+          const info = resolveParticipantAssignment(i);
+          const opt = document.createElement('option');
+          opt.value = String(i);
+          opt.textContent = `${info.paddedId} — ${info.roleDisplay} (${info.cohortTitle})`;
+          og.appendChild(opt);
+        }
+        sel.appendChild(og);
+      }
+    }
+
+    function applyZoom(pct) {
+      const img = document.getElementById('triageTargetImg');
+      const viewport = document.getElementById('triageImgViewport');
+      const label = document.getElementById('zoomLevelLabel');
+
+      currentZoomPct = Math.min(250, Math.max(70, pct));
+      img.style.width = `${currentZoomPct}%`;
+      img.style.height = 'auto';
+      img.style.cursor = currentZoomPct > 100 ? 'zoom-out' : 'zoom-in';
+      label.textContent = `${currentZoomPct}%`;
+
+      if (currentZoomPct === 100) {
+        viewport.scrollTop = 0;
+        viewport.scrollLeft = 0;
+      }
+      requestAnimationFrame(updateScrollDepth);
+    }
+
+    function syncSecondaryExclusions() {
+      const selectedPrimary = document.getElementById('primaryCue').value;
+      document.querySelectorAll('input[name="secondaryCue"]').forEach(cb => {
+        const isSame = selectedPrimary && selectedPrimary !== 'prefer_not_to_answer' && cb.value === selectedPrimary;
+        if (isSame) {
+          cb.checked = false;
+          cb.disabled = true;
+          cb.parentElement.style.opacity = '0.42';
+          cb.parentElement.title = 'Already selected as Primary Indicator';
+        } else {
+          cb.disabled = false;
+          cb.parentElement.style.opacity = '1';
+          cb.parentElement.title = '';
+        }
+      });
+    }
+
+    function getTrialsForUser(certId, isBenignCheck = false) {
+      const upperCert = String(certId || '').toUpperCase();
+      const matches = manifestTrials.filter(t => String(t.cert_id || '').toUpperCase() === upperCert);
+      if (isBenignCheck || upperCert === BENIGN_CHECK_CERT_ID) {
+        return matches.slice(0, MAX_BENIGN_CHECK_TRIALS);
+      }
+      const allowedDates = ALLOWED_TRAINING_DATES[upperCert];
+      if (!allowedDates || !allowedDates.length) return matches;
+      return matches
+        .filter(t => allowedDates.includes(t.date))
+        .sort((a, b) => allowedDates.indexOf(a.date) - allowedDates.indexOf(b.date));
+    }
+
+    function getCohortTrialSequence(cohortId) {
+      const cfg = COHORT_MATRIX[cohortId];
+      if (!cfg) return [];
+      const seq = [];
+      cfg.slots.forEach((slot, sIdx) => {
+        const userTrials = getTrialsForUser(slot.cert_id, Boolean(slot.isBenignCheck));
+        userTrials.forEach((tr, tIdx) => {
+          const key = `${cohortId}__${slot.cert_id}__${slot.design}__${tr.trial_id}`;
+          const isPrimaryScenario = !isBenignTrialSlot(slot, tr) && ['S1', 'S2', 'S3', 'S4'].includes(String(tr.scenario || '').toUpperCase());
+          seq.push({
+            key, cohortId, sIdx, tIdx, slot, trial: tr, isPrimaryScenario,
+            isDone: Boolean(triageResponses[key])
+          });
+        });
+      });
+      return seq;
+    }
+
+    function syncAssignmentAndSurvey() {
+      const rawVal = document.getElementById('participantIdSelect').value;
+      const info = resolveParticipantAssignment(rawVal);
+
+      const roleChip = document.getElementById('roleStatusChip');
+      const cohortChip = document.getElementById('cohortStatusChip');
+      const unlockBtn = document.getElementById('btnUnlockAssignedCohort');
+      const titleEl = document.getElementById('surveyRoleTitle');
+      const btnEl = document.getElementById('btnDynamicSurvey');
+      const labelEl = document.getElementById('surveyBtnLabel');
+      const previewEl = document.getElementById('surveyParamPreview');
+
+      const cohortSeq = info ? getCohortTrialSequence(info.cohortId) : [];
+      const totalRequired = cohortSeq.length;
+      const completedInCohort = cohortSeq.filter(x => x.isDone).length;
+
+      const allCompletedRows = cohortSeq.filter(x => x.isDone).map(x => triageResponses[x.key]);
+      const primaryRows = allCompletedRows.filter(r => r.is_primary_scenario_trial === 1);
+
+      const escalatedCount = allCompletedRows.filter(r => r.triage_verdict === 'THREAT').length;
+      const dismissedCount = allCompletedRows.filter(r => r.triage_verdict === 'BENIGN').length;
+      const preferNotCount = allCompletedRows.filter(r => r.triage_verdict === 'PREFER_NOT_TO_ANSWER').length;
+      const totalAiQueries = allCompletedRows.reduce((sum, r) => sum + Number(r.ai_queries_count || 0), 0);
+
+      const meanPrimaryTriageSec = primaryRows.length > 0
+        ? (primaryRows.reduce((sum, r) => sum + Number(r.total_triage_time_sec || 0), 0) / primaryRows.length).toFixed(2)
+        : '0.00';
+
+      const urlObj = new URL(TRAINING_SURVEY_URL);
+      urlObj.searchParams.set('Phase', 'TRAINING');
+      urlObj.searchParams.set('ParticipantID', info ? info.compositeId : 'UNSPECIFIED');
+      urlObj.searchParams.set('GlobalParticipantNumber', info ? String(info.globalId) : '0');
+      urlObj.searchParams.set('WithinCohortSlot', info ? String(info.withinCohortSlot) : '0');
+      urlObj.searchParams.set('Cohort', info ? info.cohortId : 'NONE');
+      urlObj.searchParams.set('Role', info ? info.roleCode : 'UNASSIGNED');
+      urlObj.searchParams.set('BlockOrder', info ? info.blockOrder : 'NONE');
+      urlObj.searchParams.set('ConditionOrder', info ? info.orderCode : 'NONE');
+      urlObj.searchParams.set('TrialsCompleted', String(completedInCohort));
+      urlObj.searchParams.set('TotalTrialsRequired', String(totalRequired));
+      urlObj.searchParams.set('EscalatedCount', String(escalatedCount));
+      urlObj.searchParams.set('DismissedCount', String(dismissedCount));
+      urlObj.searchParams.set('PreferNotCount', String(preferNotCount));
+      urlObj.searchParams.set('TotalAiQueries', String(totalAiQueries));
+      urlObj.searchParams.set('MeanTriageTimeSec', String(meanPrimaryTriageSec));
+
+      if (!info) {
+        roleChip.className = 'role-chip';
+        roleChip.textContent = 'Role: Waiting for Participant ID (1–40)';
+        cohortChip.className = 'role-chip';
+        cohortChip.textContent = 'Assigned Cohort: —';
+        unlockBtn.disabled = true;
+        unlockBtn.textContent = 'Unlock Training Cohort';
+
+        titleEl.className = 'survey-role-title';
+        titleEl.textContent = 'Qualtrics Training Survey (Always Active)';
+        if (btnEl) {
+          btnEl.className = 'survey-btn';
+          btnEl.href = urlObj.toString();
+        }
+        labelEl.textContent = 'Open Qualtrics Training Survey';
+        previewEl.innerHTML =
+          'Embedded Qualtrics Metadata: <code>ParticipantID=UNSPECIFIED</code> &bull; <code>Cohort=NONE</code> &bull; <code>Role=UNASSIGNED</code> &bull; <code>Phase=TRAINING</code>';
+        return;
+      }
+
+      roleChip.className = `role-chip ${info.isStudent ? 'student' : 'analyst'}`;
+      roleChip.textContent = `Role: ${info.roleDisplay} (Slot ${info.withinCohortSlot}/10)`;
+
+      const isAlreadyUnlocked = unlockedCohortId === info.cohortId;
+      cohortChip.className = 'role-chip cohort-pill';
+      cohortChip.textContent = `Assigned: ${info.cohortTitle} (${info.blockOrder.replace(/_/g, ' ')}) ${isAlreadyUnlocked ? '(Unlocked)' : '(Locked)'}`;
+
+      unlockBtn.disabled = false;
+      unlockBtn.textContent = isAlreadyUnlocked
+        ? `${info.cohortTitle} Unlocked`
+        : `Unlock ${info.cohortTitle}`;
+
+      titleEl.className = `survey-role-title ${info.isStudent ? 'student-theme' : 'analyst-theme'}`;
+      titleEl.textContent = info.isStudent
+        ? `University Student / Staff Training Survey (${info.paddedId})`
+        : `Professional SOC Analyst Training Survey (${info.paddedId})`;
+
+      if (btnEl) {
+        btnEl.className = 'survey-btn';
+        btnEl.href = urlObj.toString();
+      }
+      labelEl.textContent = `Open Qualtrics Training Survey (${completedInCohort}/${totalRequired} Logged)`;
+
+      previewEl.innerHTML =
+        `Progress: <strong>${completedInCohort} / ${totalRequired}</strong> &bull; ` +
+        `<code>ParticipantID=${info.compositeId}</code> &bull; <code>Cohort=${info.cohortId}</code> &bull; <code>Phase=TRAINING</code>`;
+    }
+
+    function triggerCohortUnlockFlow(targetCohortId) {
+      if (!targetCohortId) return;
+      if (unlockedCohortId === targetCohortId) {
+        showOnlyCohort(targetCohortId);
+        return;
+      }
+      pendingCohortId = targetCohortId;
+      document.getElementById('passkeyModalDesc').textContent =
+        `Please enter the 5-digit passkey assigned to ${COHORT_MATRIX[targetCohortId].title}.`;
+      const pField = document.getElementById('passkeyField');
+      pField.value = '';
+      pField.classList.remove('error-shake');
+      document.getElementById('passkeyModal').style.display = 'flex';
+      pField.focus();
+    }
+
+    function showOnlyCohort(targetCohortId) {
+      document.querySelectorAll('.cohort-group-block').forEach(group => {
+        if (group.id === targetCohortId) {
+          group.classList.add('visible');
+        } else {
+          group.classList.remove('visible');
+        }
+      });
+    }
+
+    async function initManifest() {
+      const statusEl = document.getElementById('manifestStatus');
+      try {
+        const res = await fetch('./data/training_manifest.json', { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        manifestTrials = (data.trials || [])
+          .filter(t => {
+            const cert = String(t.cert_id || '').toUpperCase();
+            if (cert === BENIGN_CHECK_CERT_ID) return true;
+            const allowedDates = ALLOWED_TRAINING_DATES[cert];
+            return !allowedDates || !allowedDates.length || allowedDates.includes(t.date);
+          })
+          .map(t => ({
+            ...t,
+            imgA: resolvePlotPath(t, 'design_A_path', 'design_A_zscore', 'DesignA_Zscore'),
+            imgB: resolvePlotPath(t, 'design_B_path', 'design_B_shap', 'DesignB_SHAP')
+          }));
+
+        const activeCount = Object.values(COHORT_MATRIX['cohort-1'].slots)
+          .reduce((acc, s) => acc + getTrialsForUser(s.cert_id, Boolean(s.isBenignCheck)).length, 0);
+
+        statusEl.textContent = `Ready: 5 Anonymized Training Profiles / ${activeCount} Alerts per Cohort (${manifestTrials.length} Manifest Entries)`;
+        renderAllCohorts();
+      } catch (err) {
+        statusEl.style.color = '#f87171';
+        statusEl.textContent = `Error loading ./data/training_manifest.json (${err.message})`;
+      }
+    }
+
+    function renderAllCohorts() {
+      Object.entries(COHORT_MATRIX).forEach(([cohortId, cfg]) => {
+        const container = document.getElementById(cohortId);
+        const seq = getCohortTrialSequence(cohortId);
+        const firstIncompleteIdx = seq.findIndex(item => !item.isDone);
+        const allDone = seq.length > 0 && firstIncompleteIdx === -1;
+
+        let cardsHtml = '';
+
+        cfg.slots.forEach((slot, sIdx) => {
+          const slotItems = seq.filter(item => item.sIdx === sIdx);
+          const isA = getEffectiveDesign(slot, slotItems[0]?.trial) === 'A';
+          const anonLabel = getAnonUserLabel(slot.cert_id);
+
+          const borderClass = isA ? 'border-a' : 'border-b';
+          const subtitleClass = isA ? 'design-a' : 'design-b';
+          const designLabel = isA
+            ? 'Training Evaluation - Design A (Z-Score)'
+            : 'Training Evaluation - Design B (SHAP)';
+
+          const slotAllDone = slotItems.length > 0 && slotItems.every(item => item.isDone);
+          const slotHasActive = !allDone && slotItems.some(item => {
+            const globalIdx = seq.findIndex(x => x.key === item.key);
+            return globalIdx === firstIncompleteIdx;
+          });
+
+          const cardStateClass = slotAllDone ? 'completed-card' : (slotHasActive ? '' : 'locked-card');
+          const badgeText = slotAllDone ? `Case ${sIdx + 1} • Done` : (slotHasActive ? `Case ${sIdx + 1} • Active` : `Case ${sIdx + 1} • Locked`);
+
+          let trialBtnsHtml = '';
+          slotItems.forEach((item) => {
+            const globalIdx = seq.findIndex(x => x.key === item.key);
+            const isCurrentNext = !allDone && globalIdx === firstIncompleteIdx;
+            const statusText = item.isDone
+              ? `Saved (${triageResponses[item.key].total_triage_time_sec}s)`
+              : (isCurrentNext ? 'Start Next ->' : 'Locked');
+            const dayLabel = item.trial.day_of_week || `Day ${item.tIdx + 1}`;
+
+            trialBtnsHtml += `
+              <button type="button"
+                class="dashboard-btn ${isA ? '' : 'design-b-btn'} ${item.isDone ? 'completed' : ''}"
+                data-cohort="${cohortId}"
+                data-slot="${sIdx}"
+                data-trial-id="${item.trial.trial_id}"
+                ${isCurrentNext ? '' : 'disabled'}>
+                <span>Alert ${item.tIdx + 1}: ${dayLabel}</span>
+                <span class="trial-status-dot">${statusText}</span>
+              </button>
+            `;
+          });
+
+          cardsHtml += `
+            <div class="user-card ${borderClass} ${cardStateClass}">
+              <div>
+                <div class="user-title">
+                  <span>${anonLabel}</span>
+                  <span class="scen-badge">${badgeText}</span>
+                </div>
+                <div class="user-subtitle ${subtitleClass}">${designLabel}</div>
+                <div class="trial-btn-list">
+                  ${trialBtnsHtml || '<span style="font-size:0.75rem;color:#64748b;">No training trials found</span>'}
+                </div>
+              </div>
+            </div>
+          `;
+        });
+
+        const completedCount = seq.filter(x => x.isDone).length;
+        container.innerHTML = `
+          <div class="group-header-title">
+            <span>Active Environment: ${cfg.title} (${completedCount} / ${seq.length} Alerts Completed • 5 Profiles)</span>
+            <span class="cohort-meta-pill">${cfg.composition}</span>
+          </div>
+          <div class="users-grid">${cardsHtml}</div>
+        `;
+      });
+
+      bindDynamicEvents();
+      syncAssignmentAndSurvey();
+    }
+
+    function bindDynamicEvents() {
+      document.querySelectorAll('.dashboard-btn').forEach(btn => {
+        btn.addEventListener('click', function () {
+          if (this.disabled) return;
+          const cohortId = this.getAttribute('data-cohort');
+          const slotIdx = parseInt(this.getAttribute('data-slot'), 10);
+          const trialId = this.getAttribute('data-trial-id');
+          const slot = COHORT_MATRIX[cohortId].slots[slotIdx];
+          const trial = manifestTrials.find(t => t.trial_id === trialId);
+          if (!trial) return;
+
+          const key = `${cohortId}__${slot.cert_id}__${slot.design}__${trial.trial_id}`;
+          if (triageResponses[key]) return;
+
+          sessionSequenceCounter += 1;
+          activeTrialContext = { cohortId, slot, trial };
+
+          trialTelemetry = {
+            trial_order: sessionSequenceCounter,
+            case_load_ts: performance.now(),
+            first_interaction_ts: null,
+            verdict_changes: 0,
+            max_scroll_depth_pct: 0,
+            chart_interaction_count: 0,
+            chart_dwell_ms: 0,
+            chart_hover_enter_ts: null,
+            playbook_opened_count: 0,
+            confusion_matrix_opened_count: 0,
+            beeswarm_opened_count: 0,
+            ai_helper_opened_count: 0,
+            ai_queries_count: 0
+          };
+
+          closeDrawers();
+          document.getElementById('aiHelperResponse').textContent =
+            'Click a quick question above or ask how to interpret the visual encoding of this chart.';
+
+          const effectiveDesign = getEffectiveDesign(slot, trial);
+          const isA = effectiveDesign === 'A';
+          const anonLabel = getAnonUserLabel(slot.cert_id);
+          const scoreVal = Number(trial.anomaly_score);
+          const threshVal = Number(trial.threshold);
+          const flagged = scoreVal >= threshVal;
+
+          const cmBtn = document.getElementById('btnModalConfusionMatrix');
+          const bsBtn = document.getElementById('btnModalBeeswarm');
+          cmBtn.setAttribute('data-src', `./data/confusion_matrices/confusion_matrix_${slot.scenario}_${slot.cert_id}.png`);
+          bsBtn.setAttribute('data-src', `./data/beeswarms/beeswarm_${slot.scenario}_${slot.cert_id}.png`);
+          bsBtn.style.display = 'inline-block';
+
+          const dayDisplay = trial.day_of_week || 'Weekday';
+          document.getElementById('triageModalTitle').textContent = `${anonLabel} • Day: ${dayDisplay} (Date Hidden)`;
+
+          const badge = document.getElementById('triageDesignBadge');
+          badge.textContent = isA
+            ? 'Design A — Z-Score'
+            : 'Design B — SHAP Waterfall';
+          badge.style.color = isA ? '#38bdf8' : '#f43f5e';
+          badge.style.borderColor = isA ? '#38bdf8' : '#f43f5e';
+
+          const guideBar = document.getElementById('designGuideBar');
+          const stripEl = document.getElementById('scoreStripContainer');
+          const resolvedFx = resolveShapBoundValue(trial, ['shap_output_value'], ['f_x', 'fx', 'shap_fx']);
+          const resolvedEfx = resolveShapBoundValue(trial, ['shap_expected_value'], ['base_value', 'expected_value', 'efx']);
+
+          if (isA) {
+            guideBar.className = 'design-guide-bar';
+            guideBar.innerHTML =
+              '<strong>Z-Score Criteria:</strong> <span style="color:#fca5a5;">Red (2.0&sigma; or higher)</span> = strong spike above 96-day baseline; <span style="color:#fdba74;">Orange (0 to +2.0&sigma;)</span> = mild elevation (+1.0&sigma; for rare zero-baseline events); <span style="color:#93c5fd;">Blue (0&sigma; or lower)</span> = normal or below baseline.';
+            stripEl.innerHTML = `
+              <div><span>Reconstruction Score</span><strong>${scoreVal.toFixed(6)}</strong></div>
+              <div><span>Baseline Cutoff (MAD &tau;)</span><strong>${threshVal.toFixed(6)}</strong></div>
+              <div><span>Statistical Cutoff Status</span><strong style="color:${flagged ? '#f59e0b' : '#34d399'};">${flagged ? 'Above Cutoff (+' + (scoreVal - threshVal).toFixed(5) + ')' : 'Within Baseline Cutoff'}</strong></div>
+            `;
+          } else {
+            guideBar.className = 'design-guide-bar theme-b';
+            guideBar.innerHTML =
+              '<strong>SHAP Conservation Rule &mdash; <code>f(x) = E[f(X)] + &Sigma; &phi;<sub>j</sub></code>:</strong> Start at expected baseline <code>E[f(X)]</code> (bottom) and sum feature arrows to reach surrogate threat probability <code>f(x)</code> (top). <span style="color:#fca5a5;">Red (+&phi;)</span> &rarr; <em>Threat</em>; <span style="color:#93c5fd;">Blue (&minus;&phi;)</span> &rarr; <em>Benign</em> (<code>f(x) &ge; 0.50</code> = flagged).';
+
+            const fxText = typeof resolvedFx === 'number' ? resolvedFx.toFixed(3) : 'See Top f(x)';
+            const efxText = typeof resolvedEfx === 'number' ? resolvedEfx.toFixed(3) : 'See Base E[f(X)]';
+            stripEl.innerHTML = `
+              <div><span>SHAP Output f(x)</span><strong style="color:#fda4af;">${fxText}</strong></div>
+              <div><span>Expected Baseline E[f(X)]</span><strong style="color:#93c5fd;">${efxText}</strong></div>
+              <div><span>AE Score / Cutoff (&tau;)</span><strong style="color:${flagged ? '#f59e0b' : '#34d399'};">${scoreVal.toFixed(4)} / ${threshVal.toFixed(4)}</strong></div>
+            `;
+          }
+
+          const primarySrc = isA ? trial.imgA : trial.imgB;
+          const fallbackSrc = isA ? trial.imgB : trial.imgA;
+          const imgEl = document.getElementById('triageTargetImg');
+          imgEl.onerror = () => {
+            if (fallbackSrc && imgEl.src !== new URL(fallbackSrc, window.location.href).href) {
+              imgEl.src = fallbackSrc;
+            }
+          };
+          imgEl.onload = () => applyZoom(100);
+          imgEl.src = primarySrc;
+
+          document.querySelectorAll('input[name="decision"]').forEach(r => r.checked = false);
+          document.getElementById('primaryCue').value = '';
+          document.querySelectorAll('input[name="secondaryCue"]').forEach(cb => cb.checked = false);
+          syncSecondaryExclusions();
+          document.getElementById('scenarioHypothesis').value = '';
+          document.getElementById('confidenceRange').value = 50;
+          document.getElementById('confidenceRange').disabled = false;
+          document.getElementById('confidenceVal').textContent = '50%';
+          document.getElementById('confPreferNot').checked = false;
+          document.querySelectorAll('input[name="helpfulness"]').forEach(r => r.checked = false);
+          document.getElementById('triageValidationMsg').style.display = 'none';
+
+          document.getElementById('triageModal').style.display = 'flex';
+        });
+      });
+    }
+
+    async function imgSrcToBase64Payload(imgEl) {
+      const src = imgEl?.currentSrc || imgEl?.src;
+      if (!src) return null;
+      try {
+        const resp = await fetch(src, { cache: 'no-store' });
+        if (!resp.ok) return null;
+        const blob = await resp.blob();
+        const mimeType = blob.type || 'image/png';
+        const base64Data = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const result = String(reader.result || '');
+            const commaIdx = result.indexOf(',');
+            resolve(commaIdx >= 0 ? result.slice(commaIdx + 1) : result);
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+        return { imageBase64: base64Data, mimeType };
+      } catch {
+        return null;
+      }
+    }
+
+    async function queryAiPlotHelper(questionText) {
+      if (!activeTrialContext) return;
+      const respBox = document.getElementById('aiHelperResponse');
+      const imgEl = document.getElementById('triageTargetImg');
+      const { slot, trial } = activeTrialContext;
+      const effectiveDesign = getEffectiveDesign(slot, trial);
+
+      markFirstInteraction();
+      trialTelemetry.chart_interaction_count += 1;
+      trialTelemetry.ai_queries_count += 1;
+      respBox.textContent = 'Reading plot image with Gemini...';
+
+      const imgPayload = await imgSrcToBase64Payload(imgEl);
+      const payload = {
+        design: effectiveDesign,
+        dayOfWeek: trial.day_of_week || '',
+        anomalyScore: Number(trial.anomaly_score).toFixed(6),
+        threshold: Number(trial.threshold).toFixed(6),
+        shapFx: resolveShapBoundValue(trial, ['shap_output_value'], ['f_x', 'fx', 'shap_fx']),
+        shapEfx: resolveShapBoundValue(trial, ['shap_expected_value'], ['base_value', 'expected_value', 'efx']),
+        userQuestion: questionText,
+        imageBase64: imgPayload?.imageBase64 || null,
+        mimeType: imgPayload?.mimeType || 'image/png'
+      };
+
+      try {
+        const res = await fetch('/api/explain-plot', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        respBox.textContent = data.reply;
+      } catch (err) {
+        const guideHtml = effectiveDesign === 'A'
+          ? '<strong>Design A Guide:</strong> Bars show standardized deviation (&sigma;) from the user’s 96-day baseline. <strong>Red (&ge; +2.0&sigma;)</strong> = strong spike; <strong>Orange (0 to +2.0&sigma;)</strong> = mild elevation; <strong>Blue (&le; 0&sigma;)</strong> = normal/below baseline.'
+          : '<strong>Design B Guide:</strong> Start at expected baseline <code>E[f(X)]</code> at the bottom and add each feature’s SHAP arrow (&phi;) upward to reach <code>f(x)</code>. <strong>Red (+&phi;)</strong> pushes toward Threat; <strong>Blue (&minus;&phi;)</strong> pushes toward Benign.';
+        respBox.innerHTML = `<div style="color:#fca5a5;margin-bottom:6px;"><strong>Live AI Unavailable (${err.message || 'request failed'}):</strong> Check <code>GEMINI_API_KEY</code> and Azure deployment logs.</div>${guideHtml}`;
+      }
+    }
+
+    const triageViewport = document.getElementById('triageImgViewport');
+    triageViewport.addEventListener('scroll', () => { markFirstInteraction(); updateScrollDepth(); });
+    triageViewport.addEventListener('mouseenter', () => { trialTelemetry.chart_hover_enter_ts = performance.now(); });
+    triageViewport.addEventListener('mouseleave', () => { flushChartDwell(); });
+    triageViewport.addEventListener('click', () => {
+      markFirstInteraction();
+      trialTelemetry.chart_interaction_count += 1;
+      closeDrawers();
+    });
+
+    document.getElementById('triageModal').addEventListener('change', (e) => {
+      markFirstInteraction();
+      if (e.target && (e.target.name === 'decision' || e.target.id === 'scenarioHypothesis')) {
+        trialTelemetry.verdict_changes += 1;
+      }
+    });
+
+    document.addEventListener('visibilitychange', () => { if (document.hidden) flushChartDwell(); });
+    document.getElementById('primaryCue').addEventListener('change', syncSecondaryExclusions);
+
+    document.getElementById('confidenceRange').addEventListener('input', function () {
+      document.getElementById('confidenceVal').textContent = `${this.value}%`;
+    });
+    document.getElementById('confPreferNot').addEventListener('change', function () {
+      const slider = document.getElementById('confidenceRange');
+      const valSpan = document.getElementById('confidenceVal');
+      slider.disabled = this.checked;
+      valSpan.textContent = this.checked ? 'Prefer not to answer' : `${slider.value}%`;
+    });
+
+    document.getElementById('btnZoomIn').addEventListener('click', () => { markFirstInteraction(); trialTelemetry.chart_interaction_count += 1; applyZoom(currentZoomPct + 25); });
+    document.getElementById('btnZoomOut').addEventListener('click', () => { markFirstInteraction(); trialTelemetry.chart_interaction_count += 1; applyZoom(currentZoomPct - 25); });
+    document.getElementById('btnZoomReset').addEventListener('click', () => { markFirstInteraction(); trialTelemetry.chart_interaction_count += 1; applyZoom(100); });
+    document.getElementById('triageTargetImg').addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeDrawers();
+      applyZoom(currentZoomPct === 100 ? 145 : 100);
+    });
+    document.getElementById('btnFullLightbox').addEventListener('click', () => {
+      markFirstInteraction();
+      trialTelemetry.chart_interaction_count += 1;
+      openLightboxPlot(document.getElementById('triageTargetImg').src, document.getElementById('triageModalTitle').textContent);
+    });
+
+    document.getElementById('btnModalConfusionMatrix').addEventListener('click', function () {
+      markFirstInteraction();
+      trialTelemetry.chart_interaction_count += 1;
+      trialTelemetry.confusion_matrix_opened_count += 1;
+      const anonCode = activeTrialContext ? getAnonUserCode(activeTrialContext.slot.cert_id) : '';
+      openLightboxPlot(this.getAttribute('data-src'), `Surrogate Model Confusion Matrix — User ${anonCode}`);
+    });
+    document.getElementById('btnModalBeeswarm').addEventListener('click', function () {
+      markFirstInteraction();
+      trialTelemetry.chart_interaction_count += 1;
+      trialTelemetry.beeswarm_opened_count += 1;
+      const anonCode = activeTrialContext ? getAnonUserCode(activeTrialContext.slot.cert_id) : '';
+      openLightboxPlot(this.getAttribute('data-src'), `Global SHAP Beeswarm Summary — User ${anonCode}`);
+    });
+
+    /* Floating Drawer Toggles (Mutually Exclusive) */
+    document.getElementById('btnToggleAiHelper').addEventListener('click', function () {
+      markFirstInteraction();
+      trialTelemetry.chart_interaction_count += 1;
+      const box = document.getElementById('aiHelperContainer');
+      const isHidden = box.style.display === 'none';
+      closeDrawers();
+      if (isHidden) {
+        trialTelemetry.ai_helper_opened_count += 1;
+        box.style.display = 'block';
+        this.textContent = 'Hide AI Helper';
+        this.classList.add('active-toggle');
+      }
+    });
+
+    document.getElementById('btnToggleRefTable').addEventListener('click', function () {
+      markFirstInteraction();
+      trialTelemetry.chart_interaction_count += 1;
+      const box = document.getElementById('refTableContainer');
+      const isHidden = box.style.display === 'none';
+      closeDrawers();
+      if (isHidden) {
+        trialTelemetry.playbook_opened_count += 1;
+        box.style.display = 'block';
+        this.textContent = 'Hide Playbook';
+        this.classList.add('active-toggle');
+      }
+    });
+
+    document.getElementById('btnCloseRefTable').addEventListener('click', closeDrawers);
+    document.getElementById('btnCloseAiHelper').addEventListener('click', closeDrawers);
+
+    document.querySelectorAll('.ai-chip').forEach(chip => {
+      chip.addEventListener('click', function () {
+        const q = this.getAttribute('data-q');
+        document.getElementById('aiQuestionInput').value = q;
+        queryAiPlotHelper(q);
+      });
+    });
+
+    document.getElementById('btnAskAiHelper').addEventListener('click', () => {
+      const q = document.getElementById('aiQuestionInput').value.trim();
+      if (q) queryAiPlotHelper(q);
+    });
+
+    document.getElementById('btnSaveTriage').addEventListener('click', () => {
+      if (!activeTrialContext) return;
+      const decision = document.querySelector('input[name="decision"]:checked')?.value;
+      const primaryCue = document.getElementById('primaryCue').value;
+      const secondaryCues = Array.from(document.querySelectorAll('input[name="secondaryCue"]:checked')).map(cb => cb.value);
+      const scenHyp = document.getElementById('scenarioHypothesis').value;
+      const confSkip = document.getElementById('confPreferNot').checked;
+      const confidencePct = confSkip ? 'prefer_not_to_answer' : document.getElementById('confidenceRange').value;
+      const helpfulness = document.querySelector('input[name="helpfulness"]:checked')?.value;
+
+      if (!decision || !primaryCue || !scenHyp || !helpfulness) {
+        document.getElementById('triageValidationMsg').style.display = 'block';
+        return;
+      }
+
+      flushChartDwell();
+      updateScrollDepth();
+
+      const submitTs = performance.now();
+      const totalTriageSec = Number(((submitTs - trialTelemetry.case_load_ts) / 1000).toFixed(3));
+      const ttfiSec = trialTelemetry.first_interaction_ts !== null
+        ? Number(((trialTelemetry.first_interaction_ts - trialTelemetry.case_load_ts) / 1000).toFixed(3))
+        : totalTriageSec;
+      const dwellSec = Number((trialTelemetry.chart_dwell_ms / 1000).toFixed(3));
+      const confidence5Pt = confSkip
+        ? 'prefer_not_to_answer'
+        : Math.min(5, Math.max(1, Math.floor(Number(confidencePct) / 20) + (Number(confidencePct) === 100 ? 0 : 1)));
+
+      const { cohortId, slot, trial } = activeTrialContext;
+      const info = resolveParticipantAssignment(document.getElementById('participantIdSelect').value);
+      const key = `${cohortId}__${slot.cert_id}__${slot.design}__${trial.trial_id}`;
+      const isBenignCheck = isBenignTrialSlot(slot, trial);
+      const isPrimaryScenarioTrial = !isBenignCheck && ['S1', 'S2', 'S3', 'S4'].includes(String(trial.scenario || '').toUpperCase());
+      const effectiveDesign = getEffectiveDesign(slot, trial);
+      const anonCode = getAnonUserCode(slot.cert_id);
+
+      triageResponses[key] = {
+        phase: 'TRAINING',
+        participant_id: info ? info.compositeId : 'UNSPECIFIED',
+        global_participant_num: info ? info.globalId : '',
+        within_cohort_slot: info ? info.withinCohortSlot : '',
+        participant_role: info ? info.roleCode : '',
+        cohort: cohortId,
+        block_order: info ? info.blockOrder : '',
+        design_condition: effectiveDesign === 'A' ? 'Design_A' : 'Design_B',
+        trial_category: isBenignCheck ? 'BENIGN_CHECK' : 'PRIMARY_SCENARIO',
+        is_primary_scenario_trial: isPrimaryScenarioTrial ? 1 : 0,
+        case_id: trial.trial_id,
+        trial_order: trialTelemetry.trial_order,
+        anon_user_id: anonCode,
+        cert_id: anonCode,
+        date: 'HIDDEN',
+        day_of_week: trial.day_of_week || '',
+        ground_truth_scenario: trial.scenario,
+        ground_truth_type: trial.alert_type,
+        anomaly_score: trial.anomaly_score,
+        threshold: trial.threshold,
+        shap_output_fx: resolveShapBoundValue(trial, ['shap_output_value'], ['f_x', 'fx', 'shap_fx']),
+        shap_expected_efx: resolveShapBoundValue(trial, ['shap_expected_value'], ['base_value', 'expected_value', 'efx']),
+        time_to_first_interaction_sec: ttfiSec,
+        total_triage_time_sec: totalTriageSec,
+        triage_verdict: decision,
+        scenario_classification: scenHyp,
+        verdict_changes: trialTelemetry.verdict_changes,
+        scroll_depth_pct: trialTelemetry.max_scroll_depth_pct,
+        hover_or_click_count: trialTelemetry.chart_interaction_count,
+        dwell_time_on_chart_sec: dwellSec,
+        playbook_opened_count: trialTelemetry.playbook_opened_count,
+        confusion_matrix_opened_count: trialTelemetry.confusion_matrix_opened_count,
+        beeswarm_opened_count: trialTelemetry.beeswarm_opened_count,
+        ai_helper_opened_count: trialTelemetry.ai_helper_opened_count,
+        ai_queries_count: trialTelemetry.ai_queries_count,
+        primary_indicator: primaryCue,
+        secondary_indicators: secondaryCues.join(';'),
+        cited_top_features: [primaryCue, ...secondaryCues].filter(Boolean).join(';'),
+        decision_confidence_pct: confidencePct,
+        decision_confidence_5pt: confidence5Pt,
+        explanation_helpfulness: helpfulness,
+        timestamp_iso: new Date().toISOString()
+      };
+
+      activeTrialContext = null;
+      document.getElementById('loggedCount').textContent = Object.keys(triageResponses).length;
+      document.getElementById('triageModal').style.display = 'none';
+      renderAllCohorts();
+    });
+
+    function downloadTrainingCsv() {
+      const rows = Object.values(triageResponses);
+      if (!rows.length) {
+        alert('No training triage decisions recorded yet.');
+        return;
+      }
+      const headers = Object.keys(rows[0]);
+      const csv = [
+        headers.join(','),
+        ...rows.map(r => headers.map(h => `"${String(r[h] ?? '').replace(/"/g, '""')}"`).join(','))
+      ].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const info = resolveParticipantAssignment(document.getElementById('participantIdSelect').value);
+      a.href = url;
+      a.download = `${info ? info.compositeId : 'participant'}_training_results.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById('btnExportSession').addEventListener('click', downloadTrainingCsv);
+    document.getElementById('btnTrainingCompleteStatus').addEventListener('click', downloadTrainingCsv);
+    document.getElementById('btnDynamicSurvey').addEventListener('click', function () {
+      syncAssignmentAndSurvey();
+    });
+
+    document.getElementById('participantIdSelect').addEventListener('change', function () {
+      const info = resolveParticipantAssignment(this.value);
+      syncAssignmentAndSurvey();
+      if (info) {
+        if (unlockedCohortId && unlockedCohortId !== info.cohortId) {
+          unlockedCohortId = '';
+          showOnlyCohort('');
+          syncAssignmentAndSurvey();
+        }
+        triggerCohortUnlockFlow(info.cohortId);
+      }
+    });
+
+    document.getElementById('btnUnlockAssignedCohort').addEventListener('click', () => {
+      const info = resolveParticipantAssignment(document.getElementById('participantIdSelect').value);
+      if (info) triggerCohortUnlockFlow(info.cohortId);
+    });
+
+    const pModal = document.getElementById('passkeyModal');
+    const pField = document.getElementById('passkeyField');
+    const pCancel = document.getElementById('passkeyCancelBtn');
+    const pSubmit = document.getElementById('passkeySubmitBtn');
+
+    function verifyPasskey() {
+      const inputKey = pField.value.trim();
+      const correctKey = passkeyRegistry[pendingCohortId];
+      if (inputKey === correctKey) {
+        unlockedCohortId = pendingCohortId;
+        pModal.style.display = 'none';
+        showOnlyCohort(unlockedCohortId);
+        syncAssignmentAndSurvey();
+      } else {
+        pField.classList.remove('error-shake');
+        void pField.offsetWidth;
+        pField.classList.add('error-shake');
+        pField.value = '';
+        pField.focus();
+      }
+    }
+
+    pSubmit.addEventListener('click', verifyPasskey);
+    pField.addEventListener('keypress', (e) => { if (e.key === 'Enter') verifyPasskey(); });
+    pCancel.addEventListener('click', () => { pModal.style.display = 'none'; pendingCohortId = ''; });
+
+    document.getElementById('modalClose').addEventListener('click', () => {
+      document.getElementById('matrixModal').style.display = 'none';
+      document.getElementById('modalTargetImg').src = '';
+    });
+    document.getElementById('matrixModal').addEventListener('click', (e) => {
+      if (e.target.id === 'matrixModal') {
+        e.currentTarget.style.display = 'none';
+        document.getElementById('modalTargetImg').src = '';
+      }
+    });
+    document.getElementById('triageClose').addEventListener('click', () => {
+      flushChartDwell();
+      activeTrialContext = null;
+      document.getElementById('triageModal').style.display = 'none';
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      populateParticipantDropdown();
+      initManifest();
+      syncAssignmentAndSurvey();
+    });
+  </script>
+</body>
+</html>
