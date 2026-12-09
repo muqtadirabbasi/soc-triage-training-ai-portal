@@ -332,9 +332,8 @@
     .ref-btn-cm { border-color: #38bdf8; color: #7dd3fc; }
     .ref-btn-bs { border-color: #f43f5e; color: #fda4af; }
     .ref-btn-pb { border-color: #34d399; color: #6ee7b7; }
-    .ref-btn-ai { border-color: #a78bfa; color: #ddd6fe; }
     .ref-btn-pair { border-color: #f59e0b; color: #fcd34d; }
-    .ref-btn-pair.active-pair { background: #78350f; border-color: #fbbf24; color: #ffffff; }
+    .ref-btn-ai { border-color: #a78bfa; color: #ddd6fe; }
 
     .collapsed-ref-placeholder {
       background: #111827;
@@ -874,7 +873,7 @@
     </div>
 
     <div class="instructions-box">
-      <div><strong>Open Training Protocol Notice:</strong> All training alerts are <strong>unlocked and open to explore in any order</strong> across 5 Anonymized User Profiles (dates hidden, day of week shown). Toggle the Playbook or Reference Plots on the left when needed, use <strong>Paired Plot (Training Only)</strong> to compare Z-Score and SHAP views for the same event, and use the AI Plot Helper below to practice reading <strong style="color:#38bdf8;">Design A (Standardized Z-Score Bar Plot)</strong> and <strong style="color:#f43f5e;">Design B (SHAP Feature Attribution Waterfall Plot)</strong>.</div>
+      <div><strong>Open Training Protocol Notice:</strong> All training alerts are <strong>unlocked and open to explore in any order</strong> across 5 Anonymized User Profiles (dates hidden, day of week shown). Toggle the Playbook, Reference Plots, or <strong>Training-Only Paired Z-Score / SHAP View</strong> when practicing <strong style="color:#38bdf8;">Design A (Standardized Z-Score Bar Plot)</strong> and <strong style="color:#f43f5e;">Design B (SHAP Feature Attribution Waterfall Plot)</strong>.</div>
       <div id="manifestStatus" style="color:#0284c7;font-weight:600;">Loading training stimulus manifest...</div>
     </div>
 
@@ -945,6 +944,7 @@
           <strong style="font-size:0.84rem;">Reference &amp; Playbook</strong>
           <div class="ref-btn-group">
             <button type="button" class="zoom-btn ref-btn-pb" id="btnShowPlaybookLeft">Playbook</button>
+            <button type="button" class="zoom-btn ref-btn-pair" id="btnModalPairedPlot">Paired Plot</button>
             <button type="button" class="zoom-btn ref-btn-cm" id="btnModalConfusionMatrix">Confusion Matrix</button>
             <button type="button" class="zoom-btn ref-btn-bs" id="btnModalBeeswarm">SHAP Beeswarm</button>
           </div>
@@ -952,7 +952,7 @@
 
         <div id="collapsedRefPlaceholder" class="collapsed-ref-placeholder">
           <strong>Playbook &amp; Reference Hidden by Default</strong>
-          <span>Inspect the explanation chart in the center first. Click <strong>Playbook</strong>, <strong>Confusion Matrix</strong>, or <strong>SHAP Beeswarm</strong> above to open a reference panel.</span>
+          <span>Inspect the explanation chart in the center first. Click <strong>Playbook</strong>, <strong>Paired Plot</strong> (training only), <strong>Confusion Matrix</strong>, or <strong>SHAP Beeswarm</strong> above.</span>
         </div>
 
         <div class="always-playbook-box" id="alwaysPlaybookBox">
@@ -1063,7 +1063,7 @@
             <span id="triageDesignBadge" class="badge" style="margin:0;">Design A</span>
           </div>
           <div class="zoom-btn-group">
-            <button type="button" class="zoom-btn ref-btn-pair" id="btnTogglePairedPlot" title="Training only: compare Z-Score and SHAP plot for this same event">Paired Plot (Training)</button>
+            <button type="button" class="zoom-btn ref-btn-pair" id="btnSwapPairedMain" title="Training only: switch between Z-Score and SHAP for this alert">Show Paired SHAP</button>
             <button type="button" class="zoom-btn" id="btnZoomOut" title="Zoom Out">&minus;</button>
             <button type="button" class="zoom-btn" id="btnZoomReset" title="Fit Full Plot"><span id="zoomLevelLabel">100%</span></button>
             <button type="button" class="zoom-btn" id="btnZoomIn" title="Zoom In">+</button>
@@ -1314,8 +1314,9 @@
     let pendingCohortId = '';
     let unlockedCohortId = '';
     let activeTrialContext = null;
+    // Hidden by default: 'none' | 'playbook' | 'pair' | 'cm' | 'bs'
     let activeLeftRefMode = 'none';
-    let viewingPairedPlot = false;
+    let activeDisplayedDesign = 'A';
     let selectedConfidenceVal = '';
     let currentZoomPct = 100;
     let sessionSequenceCounter = 0;
@@ -1384,6 +1385,66 @@
       const rawPath = trial?.[designKey];
       const fileName = basename(rawPath) || `${trial.trial_id}_${suffix}.png`;
       return `./data/training/${folderName}/${fileName}`;
+    }
+
+    function renderCenterPlotForDesign(trial, targetDesign, isPairedOverride = false) {
+      activeDisplayedDesign = targetDesign === 'B' ? 'B' : 'A';
+      const isA = activeDisplayedDesign === 'A';
+      const scoreVal = Number(trial.anomaly_score);
+      const threshVal = Number(trial.threshold);
+      const flagged = scoreVal >= threshVal;
+
+      const badge = document.getElementById('triageDesignBadge');
+      badge.textContent = isA
+        ? (isPairedOverride ? 'Design A — Z-Score (Training Paired View)' : 'Design A — Z-Score Deviation')
+        : (isPairedOverride ? 'Design B — SHAP Waterfall (Training Paired View)' : 'Design B — SHAP Waterfall');
+      badge.style.color = isA ? '#0284c7' : '#e11d48';
+      badge.style.borderColor = isA ? '#0284c7' : '#e11d48';
+
+      const swapBtn = document.getElementById('btnSwapPairedMain');
+      if (swapBtn) {
+        swapBtn.textContent = isA ? 'Paired SHAP (Training)' : 'Paired Z-Score (Training)';
+        swapBtn.classList.toggle('active-ref', isPairedOverride);
+      }
+
+      const guideBar = document.getElementById('designGuideBar');
+      const stripEl = document.getElementById('scoreStripContainer');
+      const resolvedFx = resolveShapBoundValue(trial, ['shap_output_value'], ['f_x', 'fx', 'shap_fx']);
+      const resolvedEfx = resolveShapBoundValue(trial, ['shap_expected_value'], ['base_value', 'expected_value', 'efx']);
+
+      if (isA) {
+        guideBar.className = 'design-guide-bar';
+        guideBar.innerHTML =
+          '<strong>Z-Score Criteria:</strong> <span style="color:#ef4444;">Red (&ge;2.0&sigma;)</span> = strong spike above 96-day baseline; <span style="color:#f59e0b;">Orange (0 to +2.0&sigma;)</span> = mild elevation; <span style="color:#2563eb;">Blue (&le;0&sigma;)</span> = normal/below baseline.';
+        stripEl.innerHTML = `
+          <div><span>Reconstruction Score</span><strong>${scoreVal.toFixed(6)}</strong></div>
+          <div><span>Baseline Cutoff (MAD &tau;)</span><strong>${threshVal.toFixed(6)}</strong></div>
+          <div><span>Cutoff Status</span><strong style="color:${flagged ? '#d97706' : '#059669'};">${flagged ? 'Above (+' + (scoreVal - threshVal).toFixed(5) + ')' : 'Within Cutoff'}</strong></div>
+        `;
+      } else {
+        guideBar.className = 'design-guide-bar theme-b';
+        guideBar.innerHTML =
+          '<strong>SHAP Rule &mdash; <code>f(x) = E[f(X)] + &Sigma; &phi;<sub>j</sub></code>:</strong> Start at baseline <code>E[f(X)]</code> (bottom) and sum arrows to reach threat probability <code>f(x)</code> (top). <span style="color:#ef4444;">Red (+&phi;)</span> &rarr; <em>Threat</em>; <span style="color:#2563eb;">Blue (&minus;&phi;)</span> &rarr; <em>Benign</em> (<code>f(x) &ge; 0.50</code> = flagged).';
+
+        const fxText = typeof resolvedFx === 'number' ? resolvedFx.toFixed(3) : 'See Top f(x)';
+        const efxText = typeof resolvedEfx === 'number' ? resolvedEfx.toFixed(3) : 'See Base E[f(X)]';
+        stripEl.innerHTML = `
+          <div><span>SHAP Output f(x)</span><strong style="color:#e11d48;">${fxText}</strong></div>
+          <div><span>Baseline E[f(X)]</span><strong style="color:#2563eb;">${efxText}</strong></div>
+          <div><span>AE Score / Cutoff (&tau;)</span><strong style="color:${flagged ? '#d97706' : '#059669'};">${scoreVal.toFixed(4)} / ${threshVal.toFixed(4)}</strong></div>
+        `;
+      }
+
+      const primarySrc = isA ? trial.imgA : trial.imgB;
+      const fallbackSrc = isA ? trial.imgB : trial.imgA;
+      const imgEl = document.getElementById('triageTargetImg');
+      imgEl.onerror = () => {
+        if (fallbackSrc && imgEl.src !== new URL(fallbackSrc, window.location.href).href) {
+          imgEl.src = fallbackSrc;
+        }
+      };
+      imgEl.onload = () => applyZoom(100);
+      imgEl.src = primarySrc;
     }
 
     function buildReferenceCandidateUrls(slot, trial, kind) {
@@ -1455,10 +1516,12 @@
       const pbBox = document.getElementById('alwaysPlaybookBox');
       const refBox = document.getElementById('leftRefPlotBox');
       const pbBtn = document.getElementById('btnShowPlaybookLeft');
+      const pairBtn = document.getElementById('btnModalPairedPlot');
       const cmBtn = document.getElementById('btnModalConfusionMatrix');
       const bsBtn = document.getElementById('btnModalBeeswarm');
 
       pbBtn.classList.remove('active-ref');
+      if (pairBtn) pairBtn.classList.remove('active-ref');
       cmBtn.classList.remove('active-ref');
       bsBtn.classList.remove('active-ref');
 
@@ -1489,7 +1552,30 @@
       const slot = activeTrialContext?.slot;
       const trial = activeTrialContext?.trial;
 
-      if (mode === 'cm') {
+      if (mode === 'pair') {
+        if (pairBtn) pairBtn.classList.add('active-ref');
+        const pairedDesign = activeDisplayedDesign === 'A' ? 'B' : 'A';
+        refTitle.textContent = pairedDesign === 'B'
+          ? `Paired SHAP Waterfall (Training Only) — User ${anonCode}`
+          : `Paired Z-Score Plot (Training Only) — User ${anonCode}`;
+        const pairSrc = pairedDesign === 'B' ? trial?.imgB : trial?.imgA;
+        if (pairSrc) {
+          refImg.onload = () => {
+            refImg.onload = null;
+            refImg.onerror = null;
+            refImg.setAttribute('data-loaded-src', pairSrc);
+            refImg.style.display = 'block';
+          };
+          refImg.onerror = () => {
+            missingNote.style.display = 'block';
+            missingNote.textContent = `Paired ${pairedDesign === 'B' ? 'SHAP' : 'Z-Score'} plot not found for User ${anonCode}.`;
+          };
+          refImg.src = pairSrc;
+        } else {
+          missingNote.style.display = 'block';
+          missingNote.textContent = `Paired plot unavailable for User ${anonCode}.`;
+        }
+      } else if (mode === 'cm') {
         cmBtn.classList.add('active-ref');
         refTitle.textContent = `Confusion Matrix — User ${anonCode}`;
         const candidates = buildReferenceCandidateUrls(slot, trial, 'cm');
@@ -1536,80 +1622,6 @@
     function getEffectiveDesign(slot, trial) {
       if (isBenignTrialSlot(slot, trial)) return 'A';
       return slot?.design === 'B' ? 'B' : 'A';
-    }
-
-    function getDisplayedDesign(slot, trial) {
-      const baseDesign = getEffectiveDesign(slot, trial);
-      if (!viewingPairedPlot) return baseDesign;
-      return baseDesign === 'A' ? 'B' : 'A';
-    }
-
-    function renderCenterPlotView() {
-      if (!activeTrialContext) return;
-      const { slot, trial } = activeTrialContext;
-      const baseDesign = getEffectiveDesign(slot, trial);
-      const displayedDesign = getDisplayedDesign(slot, trial);
-      const isA = displayedDesign === 'A';
-      const anonLabel = getAnonUserLabel(slot.cert_id);
-      const scoreVal = Number(trial.anomaly_score);
-      const threshVal = Number(trial.threshold);
-      const flagged = scoreVal >= threshVal;
-
-      const pairBtn = document.getElementById('btnTogglePairedPlot');
-      pairBtn.classList.toggle('active-pair', viewingPairedPlot);
-      pairBtn.textContent = viewingPairedPlot
-        ? `Back to Assigned (Design ${baseDesign})`
-        : `Paired Plot (Training: Design ${baseDesign === 'A' ? 'B' : 'A'})`;
-
-      const dayDisplay = trial.day_of_week || 'Weekday';
-      const pairedSuffix = viewingPairedPlot ? ' [Training Paired View]' : '';
-      document.getElementById('triageModalTitle').textContent = `${anonLabel} • Day: ${dayDisplay} (Date Hidden)${pairedSuffix}`;
-
-      const badge = document.getElementById('triageDesignBadge');
-      badge.textContent = isA
-        ? 'Design A — Z-Score Deviation'
-        : 'Design B — SHAP Waterfall';
-      badge.style.color = isA ? '#0284c7' : '#e11d48';
-      badge.style.borderColor = isA ? '#0284c7' : '#e11d48';
-
-      const guideBar = document.getElementById('designGuideBar');
-      const stripEl = document.getElementById('scoreStripContainer');
-      const resolvedFx = resolveShapBoundValue(trial, ['shap_output_value'], ['f_x', 'fx', 'shap_fx']);
-      const resolvedEfx = resolveShapBoundValue(trial, ['shap_expected_value'], ['base_value', 'expected_value', 'efx']);
-
-      if (isA) {
-        guideBar.className = 'design-guide-bar';
-        guideBar.innerHTML =
-          '<strong>Z-Score Criteria:</strong> <span style="color:#ef4444;">Red (&ge;2.0&sigma;)</span> = strong spike above 96-day baseline; <span style="color:#f59e0b;">Orange (0 to +2.0&sigma;)</span> = mild elevation; <span style="color:#2563eb;">Blue (&le;0&sigma;)</span> = normal/below baseline.';
-        stripEl.innerHTML = `
-          <div><span>Reconstruction Score</span><strong>${scoreVal.toFixed(6)}</strong></div>
-          <div><span>Baseline Cutoff (MAD &tau;)</span><strong>${threshVal.toFixed(6)}</strong></div>
-          <div><span>Cutoff Status</span><strong style="color:${flagged ? '#d97706' : '#059669'};">${flagged ? 'Above (+' + (scoreVal - threshVal).toFixed(5) + ')' : 'Within Cutoff'}</strong></div>
-        `;
-      } else {
-        guideBar.className = 'design-guide-bar theme-b';
-        guideBar.innerHTML =
-          '<strong>SHAP Rule &mdash; <code>f(x) = E[f(X)] + &Sigma; &phi;<sub>j</sub></code>:</strong> Start at baseline <code>E[f(X)]</code> (bottom) and sum arrows to reach threat probability <code>f(x)</code> (top). <span style="color:#ef4444;">Red (+&phi;)</span> &rarr; <em>Threat</em>; <span style="color:#2563eb;">Blue (&minus;&phi;)</span> &rarr; <em>Benign</em> (<code>f(x) &ge; 0.50</code> = flagged).';
-
-        const fxText = typeof resolvedFx === 'number' ? resolvedFx.toFixed(3) : 'See Top f(x)';
-        const efxText = typeof resolvedEfx === 'number' ? resolvedEfx.toFixed(3) : 'See Base E[f(X)]';
-        stripEl.innerHTML = `
-          <div><span>SHAP Output f(x)</span><strong style="color:#e11d48;">${fxText}</strong></div>
-          <div><span>Baseline E[f(X)]</span><strong style="color:#2563eb;">${efxText}</strong></div>
-          <div><span>AE Score / Cutoff (&tau;)</span><strong style="color:${flagged ? '#d97706' : '#059669'};">${scoreVal.toFixed(4)} / ${threshVal.toFixed(4)}</strong></div>
-        `;
-      }
-
-      const primarySrc = isA ? trial.imgA : trial.imgB;
-      const fallbackSrc = isA ? trial.imgB : trial.imgA;
-      const imgEl = document.getElementById('triageTargetImg');
-      imgEl.onerror = () => {
-        if (fallbackSrc && imgEl.src !== new URL(fallbackSrc, window.location.href).href) {
-          imgEl.src = fallbackSrc;
-        }
-      };
-      imgEl.onload = () => applyZoom(100);
-      imgEl.src = primarySrc;
     }
 
     function markFirstInteraction() {
@@ -2005,7 +2017,6 @@
 
           sessionSequenceCounter += 1;
           activeTrialContext = { cohortId, slot, trial };
-          viewingPairedPlot = false;
 
           trialTelemetry = {
             trial_order: sessionSequenceCounter,
@@ -2027,7 +2038,11 @@
           document.getElementById('aiHelperResponse').textContent =
             'Click a quick chip above or ask how to interpret the visual encoding of this chart.';
 
-          renderCenterPlotView();
+          const effectiveDesign = getEffectiveDesign(slot, trial);
+          const anonLabel = getAnonUserLabel(slot.cert_id);
+          const dayDisplay = trial.day_of_week || 'Weekday';
+          document.getElementById('triageModalTitle').textContent = `${anonLabel} • Day: ${dayDisplay} (Date Hidden)`;
+          renderCenterPlotForDesign(trial, effectiveDesign, false);
 
           document.querySelectorAll('input[name="decision"]').forEach(r => r.checked = false);
           document.getElementById('primaryCue').value = '';
@@ -2072,7 +2087,7 @@
       const respBox = document.getElementById('aiHelperResponse');
       const imgEl = document.getElementById('triageTargetImg');
       const { slot, trial } = activeTrialContext;
-      const displayedDesign = getDisplayedDesign(slot, trial);
+      const effectiveDesign = activeDisplayedDesign || getEffectiveDesign(slot, trial);
 
       markFirstInteraction();
       trialTelemetry.chart_interaction_count += 1;
@@ -2081,7 +2096,7 @@
 
       const imgPayload = await imgSrcToBase64Payload(imgEl);
       const payload = {
-        design: displayedDesign,
+        design: effectiveDesign,
         dayOfWeek: trial.day_of_week || '',
         anomalyScore: Number(trial.anomaly_score).toFixed(6),
         threshold: Number(trial.threshold).toFixed(6),
@@ -2102,20 +2117,12 @@
         const data = await res.json();
         respBox.textContent = data.reply;
       } catch (err) {
-        const guideHtml = displayedDesign === 'A'
+        const guideHtml = effectiveDesign === 'A'
           ? '<strong>Design A Guide:</strong> Bars show standardized deviation (&sigma;) from the user’s 96-day baseline. <strong>Red (&ge; +2.0&sigma;)</strong> = strong spike; <strong>Orange (0 to +2.0&sigma;)</strong> = mild elevation; <strong>Blue (&le; 0&sigma;)</strong> = normal/below baseline.'
           : '<strong>Design B Guide:</strong> Start at expected baseline <code>E[f(X)]</code> at the bottom and add each feature’s SHAP arrow (&phi;) upward to reach <code>f(x)</code>. <strong>Red (+&phi;)</strong> pushes toward Threat; <strong>Blue (&minus;&phi;)</strong> pushes toward Benign.';
         respBox.innerHTML = `<div style="color:#ef4444;margin-bottom:4px;"><strong>Live AI Unavailable (${err.message || 'request failed'}):</strong> Check <code>GEMINI_API_KEY</code>.</div>${guideHtml}`;
       }
     }
-
-    document.getElementById('btnTogglePairedPlot').addEventListener('click', () => {
-      if (!activeTrialContext) return;
-      markFirstInteraction();
-      trialTelemetry.chart_interaction_count += 1;
-      viewingPairedPlot = !viewingPairedPlot;
-      renderCenterPlotView();
-    });
 
     document.getElementById('alwaysPlaybookBox').addEventListener('click', () => {
       markFirstInteraction();
@@ -2130,6 +2137,22 @@
         trialTelemetry.playbook_opened_count += 1;
         setLeftPanelMode('playbook');
       }
+    });
+
+    document.getElementById('btnModalPairedPlot').addEventListener('click', function () {
+      markFirstInteraction();
+      trialTelemetry.chart_interaction_count += 1;
+      setLeftPanelMode(activeLeftRefMode === 'pair' ? 'none' : 'pair');
+    });
+
+    document.getElementById('btnSwapPairedMain').addEventListener('click', function () {
+      if (!activeTrialContext) return;
+      markFirstInteraction();
+      trialTelemetry.chart_interaction_count += 1;
+      const { slot, trial } = activeTrialContext;
+      const baseDesign = getEffectiveDesign(slot, trial);
+      const nextDesign = activeDisplayedDesign === 'A' ? 'B' : 'A';
+      renderCenterPlotForDesign(trial, nextDesign, nextDesign !== baseDesign);
     });
 
     document.getElementById('btnHidePlaybookBox').addEventListener('click', () => {
@@ -2294,7 +2317,6 @@
       };
 
       activeTrialContext = null;
-      viewingPairedPlot = false;
       document.getElementById('loggedCount').textContent = Object.keys(triageResponses).length;
       document.getElementById('triageModal').style.display = 'none';
       renderAllCohorts();
@@ -2384,7 +2406,6 @@
     document.getElementById('triageClose').addEventListener('click', () => {
       flushChartDwell();
       activeTrialContext = null;
-      viewingPairedPlot = false;
       document.getElementById('triageModal').style.display = 'none';
     });
 
