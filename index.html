@@ -169,7 +169,6 @@
     }
     .user-card.border-a { border-top-color: #38bdf8; }
     .user-card.border-b { border-top-color: #f43f5e; }
-    .user-card.locked-card { opacity: 0.55; }
     .user-card.completed-card { border-color: rgba(16, 185, 129, 0.45); }
     .user-title { display: flex; justify-content: space-between; align-items: center; font-weight: 800; color: #fff; font-size: 1.02rem; margin-bottom: 4px; }
     .scen-badge { font-size: 0.78rem; background: #1e293b; color: #cbd5e1; padding: 2px 8px; border-radius: 6px; font-weight: 600; }
@@ -296,7 +295,7 @@
       .triage-modal-box { grid-template-columns: 1fr; height: 100vh; overflow-y: auto; }
     }
 
-    /* Column 1 (Left): Collapsible Playbook & AI Plot Helper */
+    /* Column 1 (Left): Collapsible Playbook / Reference Swap + AI Plot Helper */
     .triage-ref-pane {
       background: #0f172a;
       border-right: 1px solid #1e293b;
@@ -305,7 +304,7 @@
       flex-direction: column;
       gap: 8px;
       height: 100vh;
-      overflow: hidden;
+      overflow-y: auto;
     }
     .ref-pane-header {
       display: flex;
@@ -336,35 +335,35 @@
     .ref-btn-ai { border-color: #a78bfa; color: #ddd6fe; }
 
     .collapsed-ref-placeholder {
-      flex: 1;
-      min-height: 0;
       background: #111827;
       border: 1px dashed #334155;
       border-radius: 8px;
-      padding: 16px;
+      padding: 12px 14px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       text-align: center;
-      gap: 8px;
+      gap: 6px;
       color: #94a3b8;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
+      flex-shrink: 0;
     }
     .collapsed-ref-placeholder strong {
       color: #e2e8f0;
-      font-size: 0.9rem;
+      font-size: 0.86rem;
     }
 
     .always-playbook-box {
-      flex: 1;
-      min-height: 0;
+      max-height: 54vh;
+      min-height: 220px;
       background: #111827;
       border: 1px solid #1f2937;
       border-radius: 8px;
       display: none;
       flex-direction: column;
       overflow: hidden;
+      flex-shrink: 0;
     }
     .always-playbook-box.visible { display: flex; }
     .playbook-banner {
@@ -415,19 +414,20 @@
     .pb-ai-divider {
       border: 0;
       border-top: 2px solid #a78bfa;
-      margin: 12px 0 12px;
+      margin: 4px 0;
       flex-shrink: 0;
     }
 
     .left-ref-plot-box {
-      flex: 1;
-      min-height: 0;
+      height: 44vh;
+      min-height: 200px;
       background: #111827;
       border: 1px solid #334155;
       border-radius: 8px;
       display: none;
       flex-direction: column;
       overflow: hidden;
+      flex-shrink: 0;
     }
     .left-ref-plot-box.visible { display: flex; }
     .left-ref-plot-viewport {
@@ -835,7 +835,7 @@
     <header>
       <div class="badge">Participant Training Environment (P01–P40 &bull; 5 Anonymized Training Profiles)</div>
       <h1>SOC Triage Operations - Training Portal</h1>
-      <div class="subtitle">Guided Plot Calibration &amp; Sequential Triage Practice Hub</div>
+      <div class="subtitle">Guided Plot Calibration &amp; Open Triage Practice Hub</div>
 
       <div class="export-container">
         <button type="button" id="btnToggleTheme" class="btn-export btn-theme">Light Background</button>
@@ -865,7 +865,7 @@
     </div>
 
     <div class="instructions-box">
-      <div><strong>Training Protocol Notice:</strong> Practice assessments unlock strictly from <strong>left to right</strong> across 5 Anonymized User Profiles (dates hidden, day of week shown). Toggle the Playbook, Reference Plots, and AI Plot Helper whenever needed to practice reading <strong style="color:#38bdf8;">Design A (Standardized Z-Score Bar Plot)</strong> and <strong style="color:#f43f5e;">Design B (SHAP Feature Attribution Waterfall Plot)</strong>.</div>
+      <div><strong>Open Training Protocol Notice:</strong> All training alerts are <strong>unlocked and open to explore in any order</strong> across 5 Anonymized User Profiles (dates hidden, day of week shown). Toggle the Playbook or Reference Plots on the left when needed, and use the AI Plot Helper below to practice reading <strong style="color:#38bdf8;">Design A (Standardized Z-Score Bar Plot)</strong> and <strong style="color:#f43f5e;">Design B (SHAP Feature Attribution Waterfall Plot)</strong>.</div>
       <div id="manifestStatus" style="color:#0284c7;font-weight:600;">Loading training stimulus manifest...</div>
     </div>
 
@@ -930,7 +930,7 @@
   <div id="triageModal" class="image-modal">
     <div class="triage-modal-box">
 
-      <!-- COLUMN 1 (LEFT): Hidden by Default; Toggle to Open Playbook + AI Helper or Reference Plots -->
+      <!-- COLUMN 1 (LEFT): Collapsible Playbook / Reference Swap + Divider + AI Plot Helper -->
       <div class="triage-ref-pane">
         <div class="ref-pane-header">
           <strong style="font-size:0.84rem;">Reference &amp; Playbook</strong>
@@ -943,7 +943,7 @@
 
         <div id="collapsedRefPlaceholder" class="collapsed-ref-placeholder">
           <strong>Playbook &amp; Reference Hidden by Default</strong>
-          <span>Inspect the explanation chart in the center first. Click <strong>Playbook</strong> above to view scenario guides and the AI Plot Helper.</span>
+          <span>Inspect the explanation chart in the center first. Click <strong>Playbook</strong>, <strong>Confusion Matrix</strong>, or <strong>SHAP Beeswarm</strong> above to open a reference panel.</span>
         </div>
 
         <div class="always-playbook-box" id="alwaysPlaybookBox">
@@ -960,8 +960,8 @@
                 <span>Scenario 1: WikiLeaks Exfiltration</span>
                 <span class="pb-tag threat">Threat</span>
               </div>
-              <div>User with no prior USB/after-hours history logs in after hours, uses removable drive, uploads to <code>wikileaks.org</code>, and departs shortly after.</div>
-              <div class="pb-cues"><strong>Primary:</strong> WikiLeaks Access, Thumb Drive &bull; <strong>Secondary:</strong> After-Hours, Sudden Departure</div>
+              <div>Pattern where a user with limited or no prior off-hours or removable-drive activity begins acting after hours, uses removable media, accesses/uploads to <code>wikileaks.org</code>, and departs shortly thereafter.</div>
+              <div class="pb-cues"><strong>Primary Cues:</strong> WikiLeaks Access, Thumb Drive / Removable Media &bull; <strong>Secondary Cues:</strong> After-Hours (Evening/Night/Weekend), Sudden Departure Flag</div>
             </div>
 
             <div class="pb-card">
@@ -969,8 +969,8 @@
                 <span>Scenario 2: Pre-Departure IP Theft</span>
                 <span class="pb-tag threat">Threat</span>
               </div>
-              <div>User surfs job sites and solicits competitors. Before leaving, uses thumb drive far above baseline to steal proprietary data.</div>
-              <div class="pb-cues"><strong>Primary:</strong> Thumb Drive Spike, Job Site / Competitor Email &bull; <strong>Secondary:</strong> Sudden Departure, File/Http spikes</div>
+              <div>Pattern where a user browses external job sites or communicates with competitors and exhibits elevated removable-drive activity or file/HTTP movement prior to departure.</div>
+              <div class="pb-cues"><strong>Primary Cues:</strong> Thumb Drive Usage Spike above baseline, Job Site Access / Competitor Email &bull; <strong>Secondary Cues:</strong> Sudden Departure Flag, File / Http transitions</div>
             </div>
 
             <div class="pb-card">
@@ -978,55 +978,35 @@
                 <span>Scenario 3: Keylogger &amp; Sabotage</span>
                 <span class="pb-tag threat">Threat</span>
               </div>
-              <div>Disgruntled sysadmin downloads keylogger, transfers via USB to supervisor PC, logs in as supervisor next day, sends alarming mass email, and leaves.</div>
-              <div class="pb-cues"><strong>Primary:</strong> Keylogger Download, Mass Email Count &bull; <strong>Secondary:</strong> Thumb Drive, Unauthorized PC Login, Departure</div>
+              <div>Pattern involving keylogger/spyware download or removable transfer, unusual or non-primary workstation logins, elevated mass email volume, and abrupt departure.</div>
+              <div class="pb-cues"><strong>Primary Cues:</strong> Keylogger Download Count, Mass Email Count &bull; <strong>Secondary Cues:</strong> Thumb Drive Usage, Unauthorized / Suspicious Login, Sudden Departure Flag</div>
             </div>
 
             <div class="pb-card">
               <div class="pb-card-head">
-                <span>Scenario 4: Lateral Snooping</span>
+                <span>Scenario 4: Lateral Snooping &amp; Home Email</span>
                 <span class="pb-tag threat">Threat</span>
               </div>
-              <div>User logs into others' workstations, searches confidential/decoy files, and emails them to personal home email (Gmail/Yahoo/Hotmail) with escalating frequency.</div>
-              <div class="pb-cues"><strong>Primary:</strong> Unauthorized PC Login, Home Email &bull; <strong>Secondary:</strong> Decoy/File Search, Http/File transitions</div>
+              <div>Pattern where a user logs into non-primary or other users' workstations, searches or accesses sensitive/decoy files, and sends activity to personal webmail/home email accounts.</div>
+              <div class="pb-cues"><strong>Primary Cues:</strong> Unauthorized / Non-Primary PC Login, Home Email Count &bull; <strong>Secondary Cues:</strong> File Search / Decoy File Access, Http / File transitions</div>
             </div>
 
             <div class="pb-card">
               <div class="pb-card-head">
-                <span>Mixed Mode: Multi-Vector Attack</span>
+                <span>Mixed Mode: Multi-Vector Pattern</span>
                 <span class="pb-tag mixed">Mixed</span>
               </div>
-              <div>Compound threat spanning <strong>two or more</strong> distinct scenarios in the same window (e.g., unauthorized PC snooping + home email combined with WikiLeaks or USB IP theft).</div>
-              <div class="pb-cues"><strong>Primary:</strong> &ge;2 primary threat cues active together &bull; <strong>Secondary:</strong> Multi-channel spikes across email, http, file, after-hours</div>
+              <div>Compound pattern in which behavioral indicators spanning <strong>two or more</strong> distinct scenarios appear together within the same window (e.g., lateral/file activity plus external transfer or job/competitor cues).</div>
+              <div class="pb-cues"><strong>Primary Cues:</strong> Multiple primary scenario cues co-occurring &bull; <strong>Secondary Cues:</strong> Multi-channel shifts across email, http, file, and timing</div>
             </div>
 
             <div class="pb-card">
               <div class="pb-card-head">
-                <span>Benign Anomaly: Non-Malicious</span>
+                <span>Benign Anomaly: Non-Malicious Outlier</span>
                 <span class="pb-tag benign">Benign</span>
               </div>
-              <div>Legitimate employee crosses MAD cutoff due to benign workload surge (deadline crunch, heavy email, atypical timing, or authorized USB) with <strong>no</strong> malicious exfiltration; evaluate deviation magnitude, baseline context, and co-occurring cues rather than isolated spikes alone.</div>
-              <div class="pb-cues"><strong>Primary:</strong> Routine Workload / Timing Spike &bull; <strong>Secondary:</strong> Authorized USB/Weekend without WikiLeaks, keylogger, decoy files, or unauthorized login</div>
-            </div>
-
-            <hr class="pb-ai-divider">
-
-            <div id="aiHelperContainer" class="ai-helper-box">
-              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;">
-                <strong style="color:#a78bfa;font-size:0.78rem;">AI Plot Helper</strong>
-                <div class="ai-quick-prompts">
-                  <button type="button" class="zoom-btn ai-chip" data-q="How do I read the colors and axis on this chart?">Axes/Colors</button>
-                  <button type="button" class="zoom-btn ai-chip" data-q="What do the numbers and cutoff values at the top mean?">Cutoff</button>
-                  <button type="button" class="zoom-btn ai-chip" data-q="How do I identify the strongest behavioral drivers shown here?">Top Drivers</button>
-                </div>
-              </div>
-              <div class="ai-input-row">
-                <input type="text" id="aiQuestionInput" class="ai-input" placeholder="Ask about Z-score or SHAP plot...">
-                <button type="button" id="btnAskAiHelper" class="zoom-btn ref-btn-ai">Ask</button>
-              </div>
-              <div id="aiHelperResponse" class="ai-response-area">
-                Click a quick chip above or ask how to interpret the visual encoding of this chart.
-              </div>
+              <div>Legitimate activity where the anomaly score exceeds the threshold due to a routine workload surge, schedule shift, or authorized task—always verify <code>(val, base)</code> magnitudes and whether multiple threat cues co-occur before escalating.</div>
+              <div class="pb-cues"><strong>Primary Cues:</strong> Routine Workload / Inter-Activity Timing Shift &bull; <strong>Secondary Cues:</strong> Isolated or benign workload/timing variation without coherent multi-cue threat indicators</div>
             </div>
           </div>
         </div>
@@ -1042,6 +1022,26 @@
           <div class="left-ref-plot-viewport">
             <img id="leftRefPlotImg" src="" alt="Reference Plot">
             <div id="leftRefMissingNote" class="ref-missing-note"></div>
+          </div>
+        </div>
+
+        <hr class="pb-ai-divider">
+
+        <div id="aiHelperContainer" class="ai-helper-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;">
+            <strong style="color:#a78bfa;font-size:0.78rem;">AI Plot Helper</strong>
+            <div class="ai-quick-prompts">
+              <button type="button" class="zoom-btn ai-chip" data-q="How do I read the colors and axis on this chart?">Axes/Colors</button>
+              <button type="button" class="zoom-btn ai-chip" data-q="What do the numbers and cutoff values at the top mean?">Cutoff</button>
+              <button type="button" class="zoom-btn ai-chip" data-q="How do I identify the strongest behavioral drivers shown here?">Top Drivers</button>
+            </div>
+          </div>
+          <div class="ai-input-row">
+            <input type="text" id="aiQuestionInput" class="ai-input" placeholder="Ask about Z-score or SHAP plot...">
+            <button type="button" id="btnAskAiHelper" class="zoom-btn ref-btn-ai">Ask</button>
+          </div>
+          <div id="aiHelperResponse" class="ai-response-area">
+            Click a quick chip above or ask how to interpret the visual encoding of this chart.
           </div>
         </div>
       </div>
@@ -1188,7 +1188,7 @@
               Please complete Questions 1, 2, 4, 5, and 6 before saving.
             </div>
             <button type="button" id="btnSaveTriage" class="passkey-btn passkey-submit" style="width:100%;">
-              Save &amp; Lock Training Decision
+              Save Training Decision
             </button>
           </div>
         </div>
@@ -1828,7 +1828,7 @@
         const activeCount = Object.values(COHORT_MATRIX['cohort-1'].slots)
           .reduce((acc, s) => acc + getTrialsForUser(s.cert_id, Boolean(s.isBenignCheck)).length, 0);
 
-        statusEl.textContent = `Ready: 5 Anonymized Training Profiles / ${activeCount} Alerts per Cohort (${manifestTrials.length} Manifest Entries)`;
+        statusEl.textContent = `Ready: 5 Anonymized Training Profiles / ${activeCount} Alerts per Cohort (${manifestTrials.length} Manifest Entries) • Open Order`;
         renderAllCohorts();
       } catch (err) {
         statusEl.style.color = '#ef4444';
@@ -1840,8 +1840,6 @@
       Object.entries(COHORT_MATRIX).forEach(([cohortId, cfg]) => {
         const container = document.getElementById(cohortId);
         const seq = getCohortTrialSequence(cohortId);
-        const firstIncompleteIdx = seq.findIndex(item => !item.isDone);
-        const allDone = seq.length > 0 && firstIncompleteIdx === -1;
 
         let cardsHtml = '';
 
@@ -1857,21 +1855,14 @@
             : 'Training Evaluation - Design B (SHAP)';
 
           const slotAllDone = slotItems.length > 0 && slotItems.every(item => item.isDone);
-          const slotHasActive = !allDone && slotItems.some(item => {
-            const globalIdx = seq.findIndex(x => x.key === item.key);
-            return globalIdx === firstIncompleteIdx;
-          });
-
-          const cardStateClass = slotAllDone ? 'completed-card' : (slotHasActive ? '' : 'locked-card');
-          const badgeText = slotAllDone ? `Case ${sIdx + 1} • Done` : (slotHasActive ? `Case ${sIdx + 1} • Active` : `Case ${sIdx + 1} • Locked`);
+          const cardStateClass = slotAllDone ? 'completed-card' : '';
+          const badgeText = slotAllDone ? `Case ${sIdx + 1} • Done` : `Case ${sIdx + 1} • Open`;
 
           let trialBtnsHtml = '';
           slotItems.forEach((item) => {
-            const globalIdx = seq.findIndex(x => x.key === item.key);
-            const isCurrentNext = !allDone && globalIdx === firstIncompleteIdx;
             const statusText = item.isDone
               ? `Saved (${triageResponses[item.key].total_triage_time_sec}s)`
-              : (isCurrentNext ? 'Start Next ->' : 'Locked');
+              : 'Open ->';
             const dayLabel = item.trial.day_of_week || `Day ${item.tIdx + 1}`;
 
             trialBtnsHtml += `
@@ -1879,8 +1870,7 @@
                 class="dashboard-btn ${isA ? '' : 'design-b-btn'} ${item.isDone ? 'completed' : ''}"
                 data-cohort="${cohortId}"
                 data-slot="${sIdx}"
-                data-trial-id="${item.trial.trial_id}"
-                ${isCurrentNext ? '' : 'disabled'}>
+                data-trial-id="${item.trial.trial_id}">
                 <span>Alert ${item.tIdx + 1}: ${dayLabel}</span>
                 <span class="trial-status-dot">${statusText}</span>
               </button>
@@ -1906,7 +1896,7 @@
         const completedCount = seq.filter(x => x.isDone).length;
         container.innerHTML = `
           <div class="group-header-title">
-            <span>Active Environment: ${cfg.title} (${completedCount} / ${seq.length} Alerts Completed • 5 Profiles)</span>
+            <span>Active Environment: ${cfg.title} (${completedCount} / ${seq.length} Alerts Completed • Open Practice)</span>
             <span class="cohort-meta-pill">${cfg.composition}</span>
           </div>
           <div class="users-grid">${cardsHtml}</div>
@@ -1928,9 +1918,6 @@
           const trial = manifestTrials.find(t => t.trial_id === trialId);
           if (!trial) return;
 
-          const key = `${cohortId}__${slot.cert_id}__${slot.design}__${trial.trial_id}`;
-          if (triageResponses[key]) return;
-
           sessionSequenceCounter += 1;
           activeTrialContext = { cohortId, slot, trial };
 
@@ -1946,11 +1933,11 @@
             playbook_opened_count: 0,
             confusion_matrix_opened_count: 0,
             beeswarm_opened_count: 0,
-            ai_helper_opened_count: 0,
+            ai_helper_opened_count: 1,
             ai_queries_count: 0
           };
 
-          // Playbook and reference panels start hidden on every new training trial
+          // Playbook and reference panels start hidden on every trial open
           setLeftPanelMode('none');
           document.getElementById('aiHelperResponse').textContent =
             'Click a quick chip above or ask how to interpret the visual encoding of this chart.';
@@ -2058,7 +2045,6 @@
 
       markFirstInteraction();
       trialTelemetry.chart_interaction_count += 1;
-      trialTelemetry.ai_helper_opened_count += 1;
       trialTelemetry.ai_queries_count += 1;
       respBox.textContent = 'Reading plot image with Gemini...';
 
@@ -2091,6 +2077,11 @@
         respBox.innerHTML = `<div style="color:#ef4444;margin-bottom:4px;"><strong>Live AI Unavailable (${err.message || 'request failed'}):</strong> Check <code>GEMINI_API_KEY</code>.</div>${guideHtml}`;
       }
     }
+
+    document.getElementById('alwaysPlaybookBox').addEventListener('click', () => {
+      markFirstInteraction();
+      trialTelemetry.playbook_opened_count += 1;
+    });
 
     document.getElementById('btnShowPlaybookLeft').addEventListener('click', () => {
       markFirstInteraction();
