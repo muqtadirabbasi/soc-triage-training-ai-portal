@@ -415,6 +415,60 @@
     }
     .check-list label { display: flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap; }
 
+    /* Immediate Trial Ground-Truth Feedback Card (Shown on Submit/Save Alert) */
+    .trial-feedback-panel {
+      display: none;
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      font-size: 0.8rem;
+      line-height: 1.4;
+      flex-shrink: 0;
+    }
+    .trial-feedback-panel.pass {
+      border-left: 4px solid #10b981;
+      background: rgba(16, 185, 129, 0.08);
+    }
+    .trial-feedback-panel.warn {
+      border-left: 4px solid #f59e0b;
+      background: rgba(245, 158, 11, 0.08);
+    }
+    .tf-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+      font-size: 0.84rem;
+      margin-bottom: 5px;
+    }
+    .tf-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 4px;
+      margin-bottom: 6px;
+    }
+    .tf-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 3px;
+      border-bottom: 1px dashed var(--border);
+    }
+    .tf-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .tf-rationale {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .kb-hint {
+      font-size: 0.71rem;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 4px;
+    }
+
     /* Untouched NASA-TLX Slider Guard Styling */
     .slider-card {
       background: var(--surface-soft);
@@ -922,7 +976,9 @@
 
           <div>
             <div id="alertError" class="error-msg">Please answer Questions 1, 2, 4, 5, and 6 before continuing.</div>
-            <button type="button" id="btnSaveNext" class="btn-main">Save &amp; Next Alert →</button>
+            <div id="trialFeedbackPanel" class="trial-feedback-panel"></div>
+            <button type="button" id="btnSaveNext" class="btn-main">Check Answer &amp; Verify →</button>
+            <div class="kb-hint">Shortcuts: <strong>Enter</strong> to submit/continue &bull; <strong>&larr;/&rarr;</strong> on buttons &amp; sliders &bull; <strong>Esc</strong> to close popups</div>
           </div>
         </div>
       </div>
@@ -1306,6 +1362,7 @@
     let selectedVerdict = '';
     let selectedConf = '';
     let selectedHelp = '';
+    let trialReviewVerified = false;
 
     let telemetry = {
       case_load_ts: 0,
@@ -1528,6 +1585,13 @@
       syncSecondaryExclusions();
       document.getElementById('scenarioHypothesis').value = '';
       document.getElementById('alertError').style.display = 'none';
+      trialReviewVerified = false;
+      const fbPanel = document.getElementById('trialFeedbackPanel');
+      fbPanel.style.display = 'none';
+      fbPanel.innerHTML = '';
+      const saveBtn = document.getElementById('btnSaveNext');
+      saveBtn.textContent = 'Check Answer & Verify →';
+      saveBtn.classList.remove('btn-green');
 
       telemetry = {
         case_load_ts: performance.now(),
@@ -1821,8 +1885,79 @@
       });
     });
 
-    // Save Alert & Record Telemetry Fields + NASA-TLX Placeholders
+    function renderSingleTrialVerification(item, primaryCue, secondaryCues, scenHyp) {
+      const { slot, trial } = item;
+      const anonId = ANON_USERS[slot.cert_id.toUpperCase()] || slot.cert_id;
+      const gt = GROUND_TRUTH_DB[anonId] || resolveRowGroundTruth({
+        anon_user_id: anonId,
+        cert_id: slot.cert_id,
+        ground_truth_scenario: trial.scenario
+      });
+
+      const fbPanel = document.getElementById('trialFeedbackPanel');
+      if (!gt) {
+        fbPanel.className = 'trial-feedback-panel warn';
+        fbPanel.innerHTML = '<strong>Response Saved.</strong> Ground truth metadata not found for this user.';
+        fbPanel.style.display = 'block';
+        return;
+      }
+
+      const verdictMatch = selectedVerdict === gt.verdict;
+      const scenMatch = scenHyp === gt.scenario_code;
+      const primCueMatch = gt.primary_cues.includes(primaryCue) ||
+        (gt.verdict === 'BENIGN' && primaryCue === 'workload_timing_spike');
+      const allCorrect = verdictMatch && scenMatch && primCueMatch;
+
+      const userVerdictText = selectedVerdict === 'THREAT' ? 'Confirm Threat'
+        : (selectedVerdict === 'BENIGN' ? 'Dismiss Alarm' : selectedVerdict);
+      const truthVerdictText = gt.verdict === 'THREAT' ? 'Confirm Threat (THREAT)' : 'Dismiss Alarm (BENIGN)';
+      const expectedCueText = gt.primary_cues.map(c => CUE_LABELS[c] || c).join(' / ');
+
+      fbPanel.className = `trial-feedback-panel ${allCorrect ? 'pass' : 'warn'}`;
+      fbPanel.innerHTML = `
+        <div class="tf-header">
+          <span>Ground-Truth Verification — User ${anonId}</span>
+          <span class="${allCorrect ? 'badge-pass' : 'badge-partial'}">${allCorrect ? 'ALL MATCHED' : 'REVIEW DETAILS'}</span>
+        </div>
+        <div class="tf-grid">
+          <div class="tf-row">
+            <span><strong>1. Decision:</strong> ${userVerdictText}</span>
+            <span><span class="${verdictMatch ? 'badge-pass' : 'badge-fail'}">${verdictMatch ? 'CORRECT' : 'ACTUAL: ' + truthVerdictText}</span></span>
+          </div>
+          <div class="tf-row">
+            <span><strong>2. Primary Clue:</strong> ${CUE_LABELS[primaryCue] || primaryCue}</span>
+            <span><span class="${primCueMatch ? 'badge-pass' : 'badge-partial'}">${primCueMatch ? 'KEY CLUE HIT' : 'EXPECTED: ' + expectedCueText}</span></span>
+          </div>
+          <div class="tf-row">
+            <span><strong>4. Pattern:</strong> ${SCENARIO_LABELS[scenHyp] || scenHyp}</span>
+            <span><span class="${scenMatch ? 'badge-pass' : 'badge-fail'}">${scenMatch ? 'MATCH' : 'ACTUAL: ' + gt.scenario_label}</span></span>
+          </div>
+        </div>
+        <div class="tf-rationale"><strong>Why:</strong> ${gt.explanation}</div>
+      `;
+      fbPanel.style.display = 'block';
+    }
+
+    // Step 1: Analyze & Verify Participant Feedback Against Ground Truth on Screen
+    // Step 2: Advance to Next Alert or Post-Block NASA-TLX
     document.getElementById('btnSaveNext').addEventListener('click', () => {
+      const item = queue[currentIndex];
+      if (!item) return;
+
+      // If already verified for this triage, advance to next alert or NASA-TLX
+      if (trialReviewVerified) {
+        const { blockNum, effDesign, isLastInBlock } = item;
+        currentIndex += 1;
+        if (isLastInBlock && (blockNum === 1 || blockNum === 2)) {
+          openTlxScreen(blockNum, effDesign);
+        } else if (currentIndex < queue.length) {
+          renderCurrentAlert();
+        } else {
+          openDoneScreen();
+        }
+        return;
+      }
+
       const primaryCue = document.getElementById('primaryCue').value;
       const secondaryCues = Array.from(document.querySelectorAll('input[name="secondaryCue"]:checked')).map(c => c.value);
       const scenHyp = document.getElementById('scenarioHypothesis').value;
@@ -1832,6 +1967,7 @@
         return;
       }
 
+      document.getElementById('alertError').style.display = 'none';
       flushDwell();
 
       const now = performance.now();
@@ -1844,8 +1980,7 @@
         ? 'prefer_not_to_answer'
         : Math.min(5, Math.max(1, Math.floor(Number(selectedConf) / 20) + (Number(selectedConf) === 100 ? 0 : 1)));
 
-      const item = queue[currentIndex];
-      const { slot, trial, blockNum, effDesign, isLastInBlock } = item;
+      const { slot, trial, blockNum, effDesign } = item;
       const anonId = ANON_USERS[slot.cert_id.toUpperCase()] || slot.cert_id;
 
       savedRows.push({
@@ -1901,15 +2036,14 @@
       });
 
       document.getElementById('loggedCount').textContent = savedRows.length;
-      currentIndex += 1;
 
-      if (isLastInBlock && (blockNum === 1 || blockNum === 2)) {
-        openTlxScreen(blockNum, effDesign);
-      } else if (currentIndex < queue.length) {
-        renderCurrentAlert();
-      } else {
-        openDoneScreen();
-      }
+      // Render ground-truth verification for this specific triage on screen
+      renderSingleTrialVerification(item, primaryCue, secondaryCues, scenHyp);
+      trialReviewVerified = true;
+
+      const saveBtn = document.getElementById('btnSaveNext');
+      saveBtn.textContent = (currentIndex + 1 < queue.length) ? 'Continue to Next Alert →' : 'Continue to Finish →';
+      saveBtn.classList.add('btn-green');
     });
 
     // Post-Block NASA-TLX Sliders (Requires Explicit Interaction on All 6 Sliders)
@@ -2318,6 +2452,119 @@
       a.href = URL.createObjectURL(blob);
       a.download = 'practice_graded_ground_truth_report.csv';
       a.click();
+    });
+
+
+    // =========================================================================
+    // KEYBOARD SUPPORT (ENTER KEY & ARROW KEYS ACROSS SCREENS, PILLS & SLIDERS)
+    // =========================================================================
+    function isAnyModalOpen() {
+      return (
+        document.getElementById('fullScreenModal').style.display === 'flex' ||
+        document.getElementById('aiHelperOverlay').style.display === 'flex' ||
+        document.getElementById('practiceEvalOverlay').style.display === 'flex' ||
+        document.getElementById('refOverlay').style.display === 'flex'
+      );
+    }
+
+    function closeTopmostModal() {
+      const fs = document.getElementById('fullScreenModal');
+      if (fs.style.display === 'flex') { fs.style.display = 'none'; return true; }
+      const ai = document.getElementById('aiHelperOverlay');
+      if (ai.style.display === 'flex') { ai.style.display = 'none'; return true; }
+      const pe = document.getElementById('practiceEvalOverlay');
+      if (pe.style.display === 'flex') { pe.style.display = 'none'; return true; }
+      const ro = document.getElementById('refOverlay');
+      if (ro.style.display === 'flex') { ro.style.display = 'none'; return true; }
+      return false;
+    }
+
+    // Enter key on Login Screen (select Participant ID or type Passkey -> Start Session)
+    document.getElementById('participantIdSelect').addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const passEl = document.getElementById('passkeyField');
+        if (!passEl.value.trim()) passEl.focus();
+        else document.getElementById('btnStartSession').click();
+      }
+    });
+    document.getElementById('passkeyField').addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('btnStartSession').click();
+      }
+    });
+
+    // Arrow key navigation for pill groups (Confidence & Helpfulness) and Threat/Benign buttons
+    function enableArrowNavigation(containerSelector, itemSelector) {
+      const containers = document.querySelectorAll(containerSelector);
+      containers.forEach(container => {
+        container.addEventListener('keydown', e => {
+          if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+          const items = Array.from(container.querySelectorAll(itemSelector));
+          const idx = items.indexOf(document.activeElement);
+          if (idx === -1) return;
+          e.preventDefault();
+          const dir = (e.key === 'ArrowRight' || e.key === 'ArrowDown') ? 1 : -1;
+          const nextIdx = (idx + dir + items.length) % items.length;
+          items[nextIdx].focus();
+          items[nextIdx].click();
+        });
+      });
+    }
+
+    enableArrowNavigation('.action-pair', '.choice-btn');
+    enableArrowNavigation('#confidenceGroup', '.pill-btn');
+    enableArrowNavigation('#helpfulnessGroup', '.pill-btn');
+
+    // Arrow keys on NASA-TLX sliders immediately mark slider touched and update readout
+    TLX_ITEMS.forEach((item, idx) => {
+      const el = document.getElementById(item.slider);
+      el.addEventListener('keydown', e => {
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          setTimeout(() => markTlxSliderTouched(item), 0);
+        } else if (e.key === 'ArrowDown' && idx + 1 < TLX_ITEMS.length) {
+          e.preventDefault();
+          document.getElementById(TLX_ITEMS[idx + 1].slider).focus();
+        } else if (e.key === 'ArrowUp' && idx - 1 >= 0) {
+          e.preventDefault();
+          document.getElementById(TLX_ITEMS[idx - 1].slider).focus();
+        }
+      });
+    });
+
+    // Global Enter & Escape handler for active screens
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        if (closeTopmostModal()) e.preventDefault();
+        return;
+      }
+
+      if (e.key !== 'Enter') return;
+      if (isAnyModalOpen()) return; // Modals handle their own Enter (e.g., #aiUserInput)
+
+      const activeEl = document.activeElement;
+      const tag = activeEl ? activeEl.tagName : '';
+
+      // Allow native Enter on checkboxes, buttons, links, and open select dropdowns
+      if (tag === 'BUTTON' || tag === 'A' || tag === 'TEXTAREA') return;
+      if (tag === 'INPUT' && activeEl.type === 'checkbox') {
+        e.preventDefault();
+        activeEl.checked = !activeEl.checked;
+        activeEl.dispatchEvent(new Event('change', { bubbles: true }));
+        return;
+      }
+
+      if (document.getElementById('screenLogin').classList.contains('active')) {
+        e.preventDefault();
+        document.getElementById('btnStartSession').click();
+      } else if (document.getElementById('screenAlert').classList.contains('active')) {
+        e.preventDefault();
+        document.getElementById('btnSaveNext').click();
+      } else if (document.getElementById('screenTlx').classList.contains('active')) {
+        e.preventDefault();
+        document.getElementById('btnSaveTlx').click();
+      }
     });
 
     document.addEventListener('DOMContentLoaded', () => {
